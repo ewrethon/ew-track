@@ -1,6 +1,7 @@
 import { useState, useEffect, memo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { NoWorkspaceState } from '@/components/NoWorkspaceState';
+import { WorkspaceSwitcher } from '@/components/WorkspaceSwitcher';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -335,8 +336,9 @@ export default function Dashboard() {
   return (
     <DashboardLayout>
       <div className="space-y-6 animate-painel-in">
-        {/* Workspace Switcher */}
+        {/* Seletor de área com renomear e excluir */}
         <div className="flex items-center gap-3">
+          <WorkspaceSwitcher variant="inline" />
         </div>
 
         {/* Header */}

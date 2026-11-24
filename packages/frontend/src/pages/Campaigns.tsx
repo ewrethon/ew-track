@@ -1,3 +1,4 @@
+import { NoWorkspaceState } from '@/components/NoWorkspaceState';
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useDebounce } from '@/hooks/useDebounce';
 import { DashboardLayout } from '@/components/DashboardLayout';
@@ -26,7 +27,6 @@ import { InsightsPanel } from '@/components/campaigns/InsightsPanel';
 import { SyncButton } from '@/components/SyncButton';
 import { AdAccountFilter } from '@/components/AdAccountFilter';
 import { useWorkspaceContext } from '@/contexts/WorkspaceContext';
-import { Layers } from 'lucide-react';
 import { usePrivacyMode } from '@/hooks/usePrivacyMode';
 
 type PeriodOption = 'today' | 'yesterday' | '7d' | '30d' | 'custom';
@@ -252,15 +252,7 @@ export default function Campaigns() {
             <h1 className="text-xl font-semibold text-foreground">Campanhas</h1>
             <p className="text-sm text-muted-foreground/70 mt-1">Gerencie e analise suas campanhas</p>
           </div>
-          <Card className="border-dashed border-foreground/10">
-            <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-                <Layers className="h-7 w-7 text-accent-readable" />
-              </div>
-              <h2 className="text-lg font-semibold text-foreground mb-1">Nenhuma area criada</h2>
-              <p className="text-sm text-muted-foreground/70 max-w-sm">Crie uma area no Dashboard para comecar.</p>
-            </CardContent>
-          </Card>
+          <NoWorkspaceState />
         </div>
       </DashboardLayout>
     );

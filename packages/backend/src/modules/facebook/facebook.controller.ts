@@ -50,7 +50,7 @@ export class FacebookController {
   @UseGuards(AuthGuard)
   async connect(
     @CurrentUser('id') userId: string,
-    @Body() body: { access_token?: string },
+    @Body() body: { access_token?: string; workspace_id?: string },
   ) {
     const token = (body?.access_token ?? '').trim();
     const info = await this.tokens.inspect(token);
@@ -61,6 +61,7 @@ export class FacebookController {
       info.facebookUserId,
       info.facebookUserName,
       info.expiresAt,
+      body?.workspace_id || undefined,
     );
 
     return {

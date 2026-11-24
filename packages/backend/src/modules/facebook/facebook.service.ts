@@ -348,14 +348,20 @@ export class FacebookService {
     facebookUserId: string,
     facebookUserName: string,
     tokenExpiresAt: Date | null,
+    targetWorkspaceId?: string,
   ): Promise<{ savedCount: number }> {
     const client = this.supabase.getClient();
 
-    // Fetch the user's workspace (required for facebook_connections)
-    const { data: workspace, error: wsError } = await client
+    // A área aberta na tela, quando vier; senão a primeira do usuário. O filtro
+    // por user_id garante que ninguém grava contas na área de outro.
+    let wsQuery = client
       .from('workspaces')
       .select('id')
-      .eq('user_id', userId)
+      .eq('user_id', userId);
+    if (targetWorkspaceId) wsQuery = wsQuery.eq('id', targetWorkspaceId);
+
+    const { data: workspace, error: wsError } = await wsQuery
+      .order('created_at', { ascending: true })
       .limit(1)
       .maybeSingle();
 

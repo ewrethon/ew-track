@@ -43,9 +43,9 @@ export class WorkspacesService {
 
     if (error) throw error;
 
-    // Cada usuário tem exatamente uma área, criada pelo trigger handle_new_user.
-    // Quem foi criado antes do SQL rodar (ou por um caminho sem o trigger) fica
-    // sem área, e a tela não tem mais botão para criar. Então a área nasce aqui.
+    // A primeira área nasce no cadastro, pelo trigger handle_new_user. Quem foi
+    // criado antes do SQL rodar (ou por um caminho sem o trigger) ficaria sem
+    // nenhuma, então ela nasce aqui.
     if (data.length === 0 && effectiveUserId === userId) {
       return [await this.ensureDefault(userId)];
     }
@@ -56,10 +56,10 @@ export class WorkspacesService {
   private async ensureDefault(userId: string) {
     const client = this.supabase.getClient();
 
-    // Insert simples, sem ON CONFLICT: o upsert exigiria o índice único
-    // idx_workspaces_one_per_user, e um banco sem ele quebraria aqui. Se outra
-    // requisição criou no meio do caminho, o índice (quando existe) barra a
-    // segunda com 23505 e lemos a que ficou.
+    // Insert simples. Duas requisições simultâneas podem criar duas
+    // "Principal"; é inofensivo (o usuário pode excluir uma) e lemos a mais
+    // antiga. 23505 só aparece num banco que ainda tem a trava antiga de uma
+    // área por usuário.
     const { error: insertError } = await client
       .from('workspaces')
       .insert({ user_id: userId, name: 'Principal' });

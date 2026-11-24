@@ -6,9 +6,9 @@ import { useWorkspaces } from '@/hooks/useWorkspaces';
 import { useWorkspaceContext } from '@/contexts/WorkspaceContext';
 
 /**
- * Tela de "sem área". Cada usuário tem uma área só, criada no cadastro ou
- * pelo GET /workspaces. Se mesmo assim ela não existe, este botão cria — e,
- * se a API estiver falhando, mostra o erro em vez de uma mensagem genérica.
+ * Tela de "sem área". A primeira nasce no cadastro ou pelo GET /workspaces.
+ * Se mesmo assim não existe nenhuma, este botão cria — e, se a API estiver
+ * falhando, mostra o erro em vez de uma mensagem genérica.
  */
 export function NoWorkspaceState() {
   const { createWorkspace, error, isLoading } = useWorkspaces();

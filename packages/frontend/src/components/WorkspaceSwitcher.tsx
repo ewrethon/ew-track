@@ -1,9 +1,6 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { useWorkspaceContext } from '@/contexts/WorkspaceContext';
 import { useWorkspaces } from '@/hooks/useWorkspaces';
-import { usePlanUsage } from '@/hooks/usePlanUsage';
-import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import {
   Select,
@@ -24,7 +21,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { Layers, Plus, X, Trash2, Pencil, Check, Lock } from 'lucide-react';
+import { Layers, Plus, X, Trash2, Pencil, Check } from 'lucide-react';
 
 interface WorkspaceSwitcherProps {
   collapsed?: boolean;
@@ -35,13 +32,6 @@ interface WorkspaceSwitcherProps {
 export function WorkspaceSwitcher({ collapsed, variant = 'sidebar' }: WorkspaceSwitcherProps) {
   const { activeWorkspaceId, workspaces, setActiveWorkspace } = useWorkspaceContext();
   const { createWorkspace, updateWorkspace, deleteWorkspace } = useWorkspaces();
-  const { canCreate: canCreateWorkspace, isAtLimit, usage } = usePlanUsage();
-
-  const { data: archivedWorkspaces = [] } = useQuery<{ id: string; name: string; archived_at: string }[]>({
-    queryKey: ['workspaces-archived'],
-    queryFn: () => api.get('/workspaces/archived'),
-    staleTime: 60_000,
-  });
 
   const [showCreate, setShowCreate] = useState(false);
   const [newName, setNewName] = useState('');
@@ -52,10 +42,9 @@ export function WorkspaceSwitcher({ collapsed, variant = 'sidebar' }: WorkspaceS
   const [editName, setEditName] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const canCreate = canCreateWorkspace('workspace');
-  const workspaceLimitTooltip = isAtLimit('workspace')
-    ? `Limite de workspaces atingido (${usage?.workspaces.used}/${usage?.workspaces.limit}). Faça upgrade.`
-    : undefined;
+  // Sem limite de plano: a criação de áreas é livre.
+  const canCreate = true;
+  const workspaceLimitTooltip: string | undefined = undefined;
 
   const handleCreate = async () => {
     if (!newName.trim()) return;
@@ -311,23 +300,6 @@ export function WorkspaceSwitcher({ collapsed, variant = 'sidebar' }: WorkspaceS
         </Button>
       )}
 
-      {archivedWorkspaces.length > 0 && (
-        <div className="mt-2 pt-2 border-t border-foreground/5">
-          <p className="mb-1 px-1 text-[10px] uppercase tracking-wider text-muted-foreground/30 font-medium">
-            Arquivados
-          </p>
-          {archivedWorkspaces.map((ws) => (
-            <div
-              key={ws.id}
-              className="flex items-center gap-1.5 px-1 py-1 text-[10px] text-muted-foreground/40 cursor-not-allowed opacity-60"
-              title="Workspace arquivado por downgrade. Faça upgrade para reativar."
-            >
-              <Lock className="h-2.5 w-2.5 shrink-0" />
-              <span className="truncate">{ws.name}</span>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
