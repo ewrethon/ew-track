@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useDebounce } from '@/hooks/useDebounce';
+import { NoWorkspaceState } from '@/components/NoWorkspaceState';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,7 +23,6 @@ import { UtmContentChart } from '@/components/sales/UtmContentChart';
 import { RefundAnalysisSection } from '@/components/sales/RefundAnalysisSection';
 import { CHECKOUT_PLATFORMS, CheckoutPlatform } from '@/types/checkout';
 import { useWorkspaceContext } from '@/contexts/WorkspaceContext';
-import { Layers } from 'lucide-react';
 import { ImportSalesModal } from '@/components/sales/ImportSalesModal';
 
 const PAGE_SIZE = 25;
@@ -170,15 +170,7 @@ export default function Sales() {
             <h1 className="text-xl font-semibold text-foreground">Vendas</h1>
             <p className="text-sm text-muted-foreground/70 mt-1">Acompanhe todas as suas vendas e atribuições</p>
           </div>
-          <Card className="border-dashed border-foreground/10">
-            <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-                <Layers className="h-7 w-7 text-accent-readable" />
-              </div>
-              <h2 className="text-lg font-semibold text-foreground mb-1">Nenhuma área criada</h2>
-              <p className="text-sm text-muted-foreground/70 max-w-sm">Recarregue a página. Se continuar assim, confira se o SQL do banco foi aplicado.</p>
-            </CardContent>
-          </Card>
+          <NoWorkspaceState />
         </div>
       </DashboardLayout>
     );

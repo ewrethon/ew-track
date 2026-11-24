@@ -1,11 +1,10 @@
+import { NoWorkspaceState } from '@/components/NoWorkspaceState';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { FacebookConnectionForm } from '@/components/integrations/FacebookConnectionForm';
 import { CheckoutIntegrationsSection } from '@/components/integrations/CheckoutIntegrationsSection';
 import { MetaCapiCard } from '@/components/integrations/MetaCapiCard';
 import { Separator } from '@/components/ui/separator';
 import { useWorkspaceContext } from '@/contexts/WorkspaceContext';
-import { Card, CardContent } from '@/components/ui/card';
-import { Layers } from 'lucide-react';
 
 export default function Integrations() {
   const { activeWorkspaceId, workspaces } = useWorkspaceContext();
@@ -28,15 +27,7 @@ export default function Integrations() {
         </div>
 
         {!hasWorkspace ? (
-          <Card className="border-dashed border-foreground/10">
-            <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-                <Layers className="h-7 w-7 text-accent-readable" />
-              </div>
-              <h2 className="text-lg font-semibold text-foreground mb-1">Nenhuma área criada</h2>
-              <p className="text-sm text-muted-foreground/70 max-w-sm">Recarregue a página. Se continuar assim, confira se o SQL do banco foi aplicado.</p>
-            </CardContent>
-          </Card>
+          <NoWorkspaceState />
         ) : (
           <>
             {/* Facebook Ads - Developer App Form */}

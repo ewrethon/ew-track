@@ -1,5 +1,6 @@
 import { useState, useEffect, memo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { NoWorkspaceState } from '@/components/NoWorkspaceState';
 import { DashboardLayout } from '@/components/DashboardLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -33,7 +34,6 @@ import { DateRangeFilter, DateRange, getDefaultDateRange, getPresetFromRange } f
 import { AdAccountFilter } from '@/components/AdAccountFilter';
 import { ProductFilter } from '@/components/ProductFilter';
 import { useWorkspaceContext } from '@/contexts/WorkspaceContext';
-import { Layers } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { startOfDay, endOfDay, subDays, startOfMonth, endOfMonth, subMonths, parseISO } from 'date-fns';
 
@@ -385,17 +385,7 @@ export default function Dashboard() {
 
         {/* Empty state: no workspace */}
         {!hasWorkspace && !loading ? (
-          <Card className="border-dashed border-foreground/10">
-            <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
-                <Layers className="h-7 w-7 text-accent-readable" />
-              </div>
-              <h2 className="text-lg font-semibold text-foreground mb-1">Crie sua primeira área</h2>
-              <p className="text-sm text-muted-foreground/70 max-w-sm mb-5">
-                Áreas permitem separar dados de produtos ou negócios diferentes. Use o botão acima para criar uma.
-              </p>
-            </CardContent>
-          </Card>
+          <NoWorkspaceState />
         ) : (
           <>
         {/* Main area: metrics + chart on left, sales panel on right (full height) */}

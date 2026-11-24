@@ -23,7 +23,7 @@ export function useWorkspaces() {
   const effectiveUserId = isImpersonating && target ? target.userId : user?.id;
   const impersonationParam = isImpersonating && target ? `?target_user_id=${target.userId}` : '';
 
-  const { data: workspaces = [], isLoading } = useQuery<Workspace[]>({
+  const { data: workspaces = [], isLoading, error } = useQuery<Workspace[], Error>({
     queryKey: ['workspaces', effectiveUserId],
     queryFn: async () => {
       return api.get<Workspace[]>(`/workspaces${impersonationParam}`);
@@ -70,6 +70,7 @@ export function useWorkspaces() {
   return {
     workspaces,
     isLoading,
+    error,
     createWorkspace,
     updateWorkspace,
     deleteWorkspace,
