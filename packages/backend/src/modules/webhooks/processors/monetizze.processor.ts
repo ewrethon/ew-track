@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { WebhooksService } from '../webhooks.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 import { SalesService } from '../../sales/sales.service';
 
 /**
@@ -21,7 +20,6 @@ export class MonetizzeProcessor {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly webhooksService: WebhooksService,
-    private readonly discordLogger: DiscordLoggerService,
     private readonly salesService: SalesService,
   ) {}
 
@@ -69,12 +67,6 @@ export class MonetizzeProcessor {
       .maybeSingle();
 
     if (integrationError || !integration) {
-      this.discordLogger.logError('monetizze', {
-        errorType: 'token_invalid',
-        message: 'Token (Chave Única) não corresponde a nenhuma integração ativa',
-        suggestion: 'Verificar a Chave Única no painel Monetizze',
-        tokenPartial: authToken ? authToken.slice(-4) : null,
-      });
       return {
         status: 401,
         body: { error: 'Invalid token or integration not found' },
@@ -202,19 +194,6 @@ export class MonetizzeProcessor {
         }
       }
 
-      this.discordLogger.logRefund('monetizze', {
-        amount,
-        customerName: comprador.nome || null,
-        customerEmail: comprador.email || null,
-        productName,
-        paymentMethod: venda.formaPagamento || 'unknown',
-        adMatched: !!adId,
-        utmSource,
-        utmMedium,
-        utmCampaign,
-        utmContent,
-        utmTerm: null,
-      });
       await supabaseAdmin
         .from('checkout_integrations')
         .update({ last_webhook_at: new Date().toISOString() })
@@ -232,20 +211,6 @@ export class MonetizzeProcessor {
         utmTerm: null,
       });
     }
-
-    this.discordLogger.logSale('monetizze', {
-      amount,
-      customerName: comprador.nome || null,
-      customerEmail: comprador.email || null,
-      productName,
-      paymentMethod: venda.formaPagamento || 'unknown',
-      adMatched: !!adId,
-      utmSource,
-      utmMedium,
-      utmCampaign,
-      utmContent,
-      utmTerm: null,
-    });
 
     await supabaseAdmin
       .from('checkout_integrations')

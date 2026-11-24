@@ -13,7 +13,7 @@
 
 ## 1. Proposito
 
-Traz o desempenho dos VSLs para dentro do Sentinela: quanto cada video faturou,
+Traz o desempenho dos VSLs para dentro do Painel de Tracking: quanto cada video faturou,
 quantos assistiram, onde a audiencia abandona e quantos chegaram no pitch.
 
 E o pedaco do funil que hoje e cego. O Facebook diz quanto se gastou, o checkout

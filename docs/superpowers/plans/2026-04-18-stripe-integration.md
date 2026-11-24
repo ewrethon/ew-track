@@ -228,7 +228,7 @@ git commit -m "docs(sql): add stripe columns and stripe_webhook_events to schema
 
 Run from repo root:
 ```bash
-npm install --workspace=@sentinel/backend stripe@^17.3.1 fastify-raw-body@^5.0.0
+npm install --workspace=@painel/backend stripe@^17.3.1 fastify-raw-body@^5.0.0
 ```
 
 Expected: two packages added to `packages/backend/package.json` dependencies.
@@ -295,7 +295,7 @@ export class AppModule {}
 
 - [ ] **Step 5: Verify build**
 
-Run: `npm run build --workspace=@sentinel/backend`
+Run: `npm run build --workspace=@painel/backend`
 Expected: build passes (SDK registers, typings OK).
 
 - [ ] **Step 6: Commit**
@@ -345,7 +345,7 @@ import type { FastifyInstance } from 'fastify';
 
 - [ ] **Step 3: Verify build still passes**
 
-Run: `npm run build --workspace=@sentinel/backend`
+Run: `npm run build --workspace=@painel/backend`
 Expected: build passes.
 
 - [ ] **Step 4: Commit**
@@ -434,7 +434,7 @@ describe('StripeSignatureGuard', () => {
 
 - [ ] **Step 2: Run test to verify FAIL**
 
-Run: `npm test --workspace=@sentinel/backend -- stripe-signature.guard.spec.ts`
+Run: `npm test --workspace=@painel/backend -- stripe-signature.guard.spec.ts`
 Expected: FAIL (`Cannot find module '../stripe-signature.guard'`)
 
 - [ ] **Step 3: Implement guard**
@@ -474,7 +474,7 @@ export class StripeSignatureGuard implements CanActivate {
 
 - [ ] **Step 4: Run tests to verify PASS**
 
-Run: `npm test --workspace=@sentinel/backend -- stripe-signature.guard.spec.ts`
+Run: `npm test --workspace=@painel/backend -- stripe-signature.guard.spec.ts`
 Expected: 4/4 passing.
 
 - [ ] **Step 5: Commit**
@@ -578,7 +578,7 @@ describe('StripeWebhookService', () => {
 
 - [ ] **Step 2: Run to FAIL**
 
-Run: `npm test --workspace=@sentinel/backend -- stripe-webhook.service.spec.ts`
+Run: `npm test --workspace=@painel/backend -- stripe-webhook.service.spec.ts`
 Expected: FAIL (module not found).
 
 - [ ] **Step 3: Implement webhook service**
@@ -645,7 +645,7 @@ export class StripeWebhookService {
 
 - [ ] **Step 4: Run to verify PASS**
 
-Run: `npm test --workspace=@sentinel/backend -- stripe-webhook.service.spec.ts`
+Run: `npm test --workspace=@painel/backend -- stripe-webhook.service.spec.ts`
 Expected: 3/3 passing.
 
 - [ ] **Step 5: Implement webhook controller**
@@ -781,7 +781,7 @@ Adicione ao `plan-limits.service.spec.ts`, dentro do `describe('getUsageSnapshot
 
 - [ ] **Step 2: Verify FAIL**
 
-Run: `npm test --workspace=@sentinel/backend -- plan-limits.service.spec.ts -t "subscription"`
+Run: `npm test --workspace=@painel/backend -- plan-limits.service.spec.ts -t "subscription"`
 Expected: FAIL.
 
 - [ ] **Step 3: Update `resolveUserPlan` SELECT to include new subscription columns**
@@ -888,7 +888,7 @@ No método `getUsageSnapshot`, acrescente:
 
 - [ ] **Step 5: Run tests to PASS**
 
-Run: `npm test --workspace=@sentinel/backend -- plan-limits.service.spec.ts`
+Run: `npm test --workspace=@painel/backend -- plan-limits.service.spec.ts`
 Expected: todos PASS (incluindo os 2 novos e os existentes sem regressão — pode precisar adicionar `subscription` aos snapshots esperados dos testes antigos).
 
 Se existir um teste antigo assertando o shape completo de `UsageSnapshot` que quebrou, adicione o campo `subscription` ao expected.
@@ -957,14 +957,12 @@ Adicione ao `subscriptions.service.spec.ts`:
     };
 
     const planLimits = { invalidate: jest.fn().mockResolvedValue(undefined) };
-    const discord = { logApiError: jest.fn() };
 
     const module = await Test.createTestingModule({
       providers: [
         SubscriptionsService,
         { provide: SupabaseService, useValue: supabase },
         { provide: PlanLimitsService, useValue: planLimits },
-        { provide: DiscordLoggerService, useValue: discord },
       ],
     }).compile();
 
@@ -981,7 +979,7 @@ Adicione ao `subscriptions.service.spec.ts`:
 
 - [ ] **Step 2: Verify FAIL**
 
-Run: `npm test --workspace=@sentinel/backend -- subscriptions.service.spec.ts -t "periodStart"`
+Run: `npm test --workspace=@painel/backend -- subscriptions.service.spec.ts -t "periodStart"`
 Expected: FAIL.
 
 - [ ] **Step 3: Update service signature and implementation**
@@ -1023,7 +1021,7 @@ async applyPlanChange(
 
 - [ ] **Step 4: Run tests to PASS**
 
-Run: `npm test --workspace=@sentinel/backend -- subscriptions.service.spec.ts`
+Run: `npm test --workspace=@painel/backend -- subscriptions.service.spec.ts`
 Expected: todos PASS. Tests existentes ainda passam porque as novas opções têm default.
 
 - [ ] **Step 5: Commit**
@@ -1239,7 +1237,7 @@ describe('StripeCheckoutService', () => {
 
 - [ ] **Step 2: Verify FAIL**
 
-Run: `npm test --workspace=@sentinel/backend -- stripe-checkout.service.spec.ts`
+Run: `npm test --workspace=@painel/backend -- stripe-checkout.service.spec.ts`
 Expected: FAIL.
 
 - [ ] **Step 3: Implement service**
@@ -1346,7 +1344,7 @@ export class StripeCheckoutService {
 
 - [ ] **Step 4: Run to PASS**
 
-Run: `npm test --workspace=@sentinel/backend -- stripe-checkout.service.spec.ts`
+Run: `npm test --workspace=@painel/backend -- stripe-checkout.service.spec.ts`
 Expected: 3/3 passing.
 
 - [ ] **Step 5: Commit**
@@ -1436,7 +1434,7 @@ Adicione ao spec:
 
 - [ ] **Step 2: Verify FAIL**
 
-Run: `npm test --workspace=@sentinel/backend -- stripe-checkout.service.spec.ts -t "createPortalSession"`
+Run: `npm test --workspace=@painel/backend -- stripe-checkout.service.spec.ts -t "createPortalSession"`
 Expected: FAIL.
 
 - [ ] **Step 3: Implement method**
@@ -1468,7 +1466,7 @@ Adicione ao `StripeCheckoutService`:
 
 - [ ] **Step 4: Run to PASS**
 
-Run: `npm test --workspace=@sentinel/backend -- stripe-checkout.service.spec.ts`
+Run: `npm test --workspace=@painel/backend -- stripe-checkout.service.spec.ts`
 Expected: todos PASS.
 
 - [ ] **Step 5: Commit**
@@ -1550,7 +1548,7 @@ export class StripeModule {}
 
 - [ ] **Step 3: Verify build passes**
 
-Run: `npm run build --workspace=@sentinel/backend`
+Run: `npm run build --workspace=@painel/backend`
 Expected: build passes.
 
 - [ ] **Step 4: Commit**
@@ -1633,7 +1631,7 @@ Adicione ao spec:
 
 - [ ] **Step 2: Verify FAIL**
 
-Run: `npm test --workspace=@sentinel/backend -- stripe-webhook.service.spec.ts -t "subscription.created"`
+Run: `npm test --workspace=@painel/backend -- stripe-webhook.service.spec.ts -t "subscription.created"`
 Expected: FAIL.
 
 - [ ] **Step 3: Implement handler**
@@ -1696,7 +1694,7 @@ import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
 
 - [ ] **Step 5: Run to PASS**
 
-Run: `npm test --workspace=@sentinel/backend -- stripe-webhook.service.spec.ts`
+Run: `npm test --workspace=@painel/backend -- stripe-webhook.service.spec.ts`
 Expected: todos PASS.
 
 - [ ] **Step 6: Commit**
@@ -1757,7 +1755,6 @@ Adicione ao spec:
           StripeWebhookService,
           { provide: SupabaseService, useValue: supabase },
           { provide: SubscriptionsService, useValue: { applyPlanChange } },
-          { provide: DiscordLoggerService, useValue: { logApiError: jest.fn() } },
         ],
       }).compile();
 
@@ -1848,7 +1845,7 @@ private async handleSubscriptionDeleted(event: Stripe.Event): Promise<void> {
 
 - [ ] **Step 3: Run to PASS**
 
-Run: `npm test --workspace=@sentinel/backend -- stripe-webhook.service.spec.ts`
+Run: `npm test --workspace=@painel/backend -- stripe-webhook.service.spec.ts`
 Expected: todos PASS.
 
 - [ ] **Step 4: Commit**
@@ -1913,7 +1910,6 @@ git commit -m "feat(stripe): handle customer.subscription.deleted webhook"
           StripeWebhookService,
           { provide: SupabaseService, useValue: supabase },
           { provide: SubscriptionsService, useValue: { applyPlanChange } },
-          { provide: DiscordLoggerService, useValue: { logApiError: jest.fn() } },
         ],
       }).compile();
 
@@ -2106,7 +2102,7 @@ private async handleSubscriptionUpdated(event: Stripe.Event): Promise<void> {
 
 - [ ] **Step 3: Run to PASS**
 
-Run: `npm test --workspace=@sentinel/backend -- stripe-webhook.service.spec.ts`
+Run: `npm test --workspace=@painel/backend -- stripe-webhook.service.spec.ts`
 Expected: todos PASS.
 
 - [ ] **Step 4: Commit**
@@ -2118,7 +2114,7 @@ git commit -m "feat(stripe): handle customer.subscription.updated webhook"
 
 ---
 
-### Task 15: Wire Discord logs for `invoice.payment_failed`
+### Task 15: Log `invoice.payment_failed`
 
 **Files:**
 - Modify: `packages/backend/src/modules/stripe/stripe-webhook.service.ts`
@@ -2127,9 +2123,8 @@ git commit -m "feat(stripe): handle customer.subscription.updated webhook"
 - [ ] **Step 1: Write failing test**
 
 ```typescript
-  it('logs payment_failed event to Discord', async () => {
-    const logApiError = jest.fn();
-    // ... setup service with DiscordLoggerService mock ...
+  it('logs payment_failed event', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
 
     const event = {
       id: 'evt_9',
@@ -2147,38 +2142,30 @@ git commit -m "feat(stripe): handle customer.subscription.updated webhook"
 
     await service.handle(event);
 
-    expect(logApiError).toHaveBeenCalledWith(expect.objectContaining({
-      endpoint: 'stripe_payment_failed',
-      error: expect.stringContaining('attempt 2'),
-    }));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('in_123'));
   });
 ```
 
 - [ ] **Step 2: Implement**
 
-Inject `DiscordLoggerService` in constructor. In dispatchHandler:
+In dispatchHandler:
 
 ```typescript
 case 'invoice.payment_failed': {
   const invoice = event.data.object as any;
   this.logger.warn(`Invoice payment failed: ${invoice.id}`);
-  this.discord.logApiError({
-    endpoint: 'stripe_payment_failed',
-    error: `Invoice ${invoice.id} attempt ${invoice.attempt_count} failed (amount ${invoice.amount_due})`,
-    userId: invoice.customer,
-  } as any);
   break;
 }
 ```
 
 - [ ] **Step 3: PASS + commit**
 
-Run: `npm test --workspace=@sentinel/backend -- stripe-webhook.service.spec.ts`
+Run: `npm test --workspace=@painel/backend -- stripe-webhook.service.spec.ts`
 Expected: todos PASS.
 
 ```bash
 git add packages/backend/src/modules/stripe/
-git commit -m "feat(stripe): log invoice.payment_failed to Discord"
+git commit -m "feat(stripe): log invoice.payment_failed"
 ```
 
 ---
@@ -2239,7 +2226,7 @@ describe('StripeOverageService', () => {
                             sale_id: 'sale-1',
                             price_cents: 14,
                             subscription: { stripe_customer_id: 'cus_abc' },
-                            user: { plan: { stripe_meter_event_name: 'sentinela_approved_sales_pro' } },
+                            user: { plan: { stripe_meter_event_name: 'approved_sales_pro' } },
                           },
                           error: null,
                         }),
@@ -2263,7 +2250,7 @@ describe('StripeOverageService', () => {
     await service.sendMeterEvent({ overageId: 'overage-1' });
 
     expect(meterCreateMock).toHaveBeenCalledWith(expect.objectContaining({
-      event_name: 'sentinela_approved_sales_pro',
+      event_name: 'approved_sales_pro',
       identifier: 'overage-1',
       payload: expect.objectContaining({
         value: '1',
@@ -2286,7 +2273,7 @@ describe('StripeOverageService', () => {
 
 - [ ] **Step 2: Verify FAIL**
 
-Run: `npm test --workspace=@sentinel/backend -- stripe-overage.service.spec.ts`
+Run: `npm test --workspace=@painel/backend -- stripe-overage.service.spec.ts`
 Expected: FAIL.
 
 - [ ] **Step 3: Implement service**
@@ -2356,7 +2343,7 @@ Atualize `stripe.module.ts` adicionando `StripeOverageService` em providers e ex
 
 - [ ] **Step 5: Run to PASS**
 
-Run: `npm test --workspace=@sentinel/backend -- stripe-overage.service.spec.ts`
+Run: `npm test --workspace=@painel/backend -- stripe-overage.service.spec.ts`
 Expected: passing.
 
 - [ ] **Step 6: Commit**
@@ -2412,7 +2399,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { StripeOverageService } from './stripe-overage.service';
 import { SupabaseService } from '../../shared/services/supabase.service';
-import { DiscordLoggerService } from '../../shared/services/discord-logger.service';
 
 @Injectable()
 export class StripeOverageReconciliationCron {
@@ -2421,7 +2407,6 @@ export class StripeOverageReconciliationCron {
   constructor(
     private readonly stripeOverage: StripeOverageService,
     private readonly supabase: SupabaseService,
-    private readonly discord: DiscordLoggerService,
   ) {}
 
   @Cron('0 */6 * * *')  // every 6 hours
@@ -2452,10 +2437,6 @@ export class StripeOverageReconciliationCron {
     }
 
     if (count > 100) {
-      this.discord.logApiError({
-        endpoint: 'overage-reconciliation',
-        error: `High pending count: ${count} overage events unreported`,
-      } as any);
     }
   }
 }
@@ -2467,7 +2448,7 @@ Atualize imports pra incluir `ScheduleModule` (se não já importado em `app.mod
 
 - [ ] **Step 4: Run full test suite**
 
-Run: `npm test --workspace=@sentinel/backend`
+Run: `npm test --workspace=@painel/backend`
 Expected: tudo passa. SalesService tests podem precisar do `StripeOverageService` mock — atualize fixtures.
 
 - [ ] **Step 5: Commit**
@@ -2515,9 +2496,9 @@ interface PlanConfig {
 }
 
 const PLANS: PlanConfig[] = [
-  { slug: 'pro',        name: 'Sentinela Pro',        base_cents: 5990,  overage_cents: 14, meter_event_name: 'sentinela_approved_sales_pro' },
-  { slug: 'starter',    name: 'Sentinela Starter',    base_cents: 11990, overage_cents: 12, meter_event_name: 'sentinela_approved_sales_starter' },
-  { slug: 'enterprise', name: 'Sentinela Enterprise', base_cents: 19990, overage_cents: 7,  meter_event_name: 'sentinela_approved_sales_ent' },
+  { slug: 'pro',        name: 'Plano Pro',        base_cents: 5990,  overage_cents: 14, meter_event_name: 'approved_sales_pro' },
+  { slug: 'starter',    name: 'Plano Starter',    base_cents: 11990, overage_cents: 12, meter_event_name: 'approved_sales_starter' },
+  { slug: 'enterprise', name: 'Plano Enterprise', base_cents: 19990, overage_cents: 7,  meter_event_name: 'approved_sales_ent' },
 ];
 
 async function upsertMeter(cfg: PlanConfig): Promise<string> {
@@ -2528,7 +2509,7 @@ async function upsertMeter(cfg: PlanConfig): Promise<string> {
     return found.id;
   }
   const meter = await stripe.billing.meters.create({
-    display_name: `Sentinela Approved Sales (${cfg.slug})`,
+    display_name: `Approved Sales (${cfg.slug})`,
     event_name: cfg.meter_event_name,
     default_aggregation: { formula: 'sum' },
   });
@@ -2657,11 +2638,11 @@ Em `packages/backend/package.json`, dentro de `"scripts"`:
 "stripe:sync": "ts-node scripts/stripe-sync.ts"
 ```
 
-Verifique se `ts-node` já está nas devDependencies; se não, adicione: `npm install --workspace=@sentinel/backend --save-dev ts-node`.
+Verifique se `ts-node` já está nas devDependencies; se não, adicione: `npm install --workspace=@painel/backend --save-dev ts-node`.
 
 - [ ] **Step 3: Verify build/TS compile**
 
-Run: `npm run build --workspace=@sentinel/backend`
+Run: `npm run build --workspace=@painel/backend`
 Expected: passa.
 
 - [ ] **Step 4: Commit**
@@ -2687,10 +2668,10 @@ async function upsertPortalConfig(productIds: { slug: string; productId: string;
   console.log('\nCustomer Portal');
 
   const existing = await stripe.billingPortal.configurations.list({ limit: 10 });
-  const found = existing.data.find((c) => c.business_profile?.headline === 'Sentinela Billing');
+  const found = existing.data.find((c) => c.business_profile?.headline === 'Painel de Tracking Billing');
 
   const config = {
-    business_profile: { headline: 'Sentinela Billing' },
+    business_profile: { headline: 'Painel de Tracking Billing' },
     features: {
       subscription_update: {
         enabled: true,
@@ -2750,7 +2731,7 @@ async function main() {
 
 - [ ] **Step 3: Verify TS compiles**
 
-Run: `npm run build --workspace=@sentinel/backend`
+Run: `npm run build --workspace=@painel/backend`
 Expected: passa.
 
 - [ ] **Step 4: Commit**
@@ -2842,7 +2823,7 @@ export function useStripePortal() {
 
 - [ ] **Step 4: Verify frontend build**
 
-Run: `npm run build --workspace=@sentinel/frontend`
+Run: `npm run build --workspace=@painel/frontend`
 Expected: passes.
 
 - [ ] **Step 5: Commit**
@@ -3011,7 +2992,7 @@ function PlanTab() {
 
 - [ ] **Step 4: Verify build**
 
-Run: `npm run build --workspace=@sentinel/frontend`
+Run: `npm run build --workspace=@painel/frontend`
 Expected: passes.
 
 - [ ] **Step 5: Commit**
@@ -3105,7 +3086,7 @@ function PlanTab() {
 
 - [ ] **Step 3: Verify build**
 
-Run: `npm run build --workspace=@sentinel/frontend`
+Run: `npm run build --workspace=@painel/frontend`
 Expected: passes.
 
 - [ ] **Step 4: Commit**
@@ -3165,7 +3146,7 @@ this.stripeOverage
 
 ### Reconciliation
 
-`StripeOverageReconciliationCron` roda a cada 6h, busca overages com `reported_to_stripe_at IS NULL` e `created_at < now() - 1h`, retenta. Alerta Discord se mais de 100 pendentes.
+`StripeOverageReconciliationCron` roda a cada 6h, busca overages com `reported_to_stripe_at IS NULL` e `created_at < now() - 1h`, retenta. Loga aviso se mais de 100 pendentes.
 ```
 
 - [ ] **Step 3: Create `stripe-integration.md`**
@@ -3240,7 +3221,7 @@ Pronto pra Fase B (smoke test em test mode) conforme spec §10.
 
 ## Notas para o executor
 
-1. **Dependência Stripe SDK:** rode `npm install --workspace=@sentinel/backend stripe@^17.3.1 fastify-raw-body@^5.0.0` antes de qualquer Task 3+.
+1. **Dependência Stripe SDK:** rode `npm install --workspace=@painel/backend stripe@^17.3.1 fastify-raw-body@^5.0.0` antes de qualquer Task 3+.
 
 2. **Fluent-builder mocks:** padrão já usado no projeto — olhe `subscriptions.service.spec.ts` existente pra referência. Copie a abordagem para os novos specs.
 

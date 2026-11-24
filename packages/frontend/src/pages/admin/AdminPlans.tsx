@@ -93,7 +93,7 @@ export default function AdminPlans() {
   }
 
   return (
-    <div className="space-y-8 animate-sentinel-in">
+    <div className="space-y-8 animate-painel-in">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Regras dos Planos</h1>
         <p className="mt-1 text-sm text-muted-foreground">

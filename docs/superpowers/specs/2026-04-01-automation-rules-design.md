@@ -19,7 +19,7 @@ Permitir que usuários criem regras automatizadas por workspace para executar a�
 | Multi-instance safety | `pg_try_advisory_lock` | Evita execução duplicada sem infra extra |
 | Lógica entre condições | AND (todas devem ser verdadeiras) | Simplicidade e previsibilidade |
 | Ação de duplicar | Excluída | Risco de criação descontrolada |
-| Notificações | Log na plataforma + Discord webhook | Usa sistema de Discord logs existente |
+| Notificações | Log na plataforma | Registro em `automation_rule_executions` |
 | Limite por plano | Por regras ativas (não criadas) | Flexibilidade — usuário pode ter N inativas |
 | Período personalizado | Data de início fixa → dia atual | Janela deslizante automática |
 | Fuso horário | America/Sao_Paulo | Todos os usuários são brasileiros |
@@ -168,7 +168,7 @@ packages/backend/src/modules/automation-rules/
 ├── rule-scheduler.service.ts        — Cron job que roda a cada minuto
 ├── rule-evaluator.service.ts        — Busca métricas ao vivo, avalia condições
 ├── rule-executor.service.ts         — Executa ações (pause, activate, budget)
-├── rule-notifier.service.ts         — Discord webhook + salva log de execução
+├── rule-notifier.service.ts         — salva log de execução
 └── dto/
     ├── create-rule.dto.ts
     ├── update-rule.dto.ts
@@ -207,7 +207,6 @@ packages/backend/src/modules/automation-rules/
 
 **RuleNotifierService**
 - Insere registros em `automation_rule_executions` (batch insert)
-- Envia mensagem formatada via Discord webhook (`DISCORD_RULES_WEBHOOK_URL`)
 - Mensagem inclui: nome da regra, workspace, entidades afetadas, ação tomada, métricas, status
 
 ### 4.3 API Endpoints
@@ -338,24 +337,6 @@ Campos do formulário:
 - **Validação no toggle**: 403 com mensagem clara se limite do plano excedido
 - **RLS**: todas as tabelas com policies workspace-scoped
 - **Input validation**: DTOs com `class-validator` em todos os endpoints
-- **Discord webhook failure**: falha silenciosa (log interno), não impede a execução da regra
-
-## 7. Notificações Discord
-
-Variável de ambiente: `DISCORD_RULES_WEBHOOK_URL`
-
-Formato da mensagem:
-```
-📋 Regra Executada: {nome_da_regra}
-🏢 Workspace: {workspace_name}
-🎯 Entidades afetadas: {count}
-
-✅ Campanha "Nome da Campanha" — Pausada
-   ROAS: 0.8 | Gasto: R$ 127,50
-
-❌ Campanha "Outra Campanha" — Erro
-   Facebook API rate limit exceeded
-```
 
 ## 8. Limites por Plano
 

@@ -70,7 +70,7 @@
 - **Backend tests:** Jest. Mock do Stripe SDK via factory inline (padrão já em `stripe-checkout.service.spec.ts`). Sem chamadas de rede.
 - **Frontend tests:** Vitest + Testing Library. Mock de hooks via `vi.mock(...)`. Mock do Stripe.js via stub que resolve `confirmSetup` com payload fake.
 - **Commits:** Convencional commits (`feat`, `fix`, `refactor`, `test`, `docs`). Co-author do Claude no rodapé conforme `CLAUDE.md`.
-- **Build/lint check antes de cada commit:** `npm run lint` na raiz do monorepo (Turborepo roda em paralelo). Os testes rodam por workspace (`npm run test --workspace=@sentinel/backend` ou `--workspace=@sentinel/frontend`).
+- **Build/lint check antes de cada commit:** `npm run lint` na raiz do monorepo (Turborepo roda em paralelo). Os testes rodam por workspace (`npm run test --workspace=@painel/backend` ou `--workspace=@painel/frontend`).
 - **Idempotency keys** em chamadas mutativas Stripe: o SDK aceita `{ idempotencyKey }` como segundo argumento.
 
 ---

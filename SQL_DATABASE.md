@@ -1269,7 +1269,7 @@ CREATE POLICY "Workspace members can view their rule executions"
 -- ============================================================
 
 -- Ingestion token on workspaces: the shared secret the sGTM tag sends in the
--- X-Sentinela-Token header. Generated on demand from the Integrations screen.
+-- X-Painel-Token header. Generated on demand from the Integrations screen.
 ALTER TABLE public.workspaces
   ADD COLUMN IF NOT EXISTS gtm_ingest_token text;
 

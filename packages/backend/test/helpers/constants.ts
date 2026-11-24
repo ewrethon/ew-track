@@ -46,7 +46,7 @@ export const PRO_PLAN_ROW = {
   overage_price_cents: PRO_OVERAGE_CENTS,
   stripe_price_id_base: 'price_base_pro',
   stripe_price_id_metered: 'price_metered_pro',
-  stripe_meter_event_name: 'sentinela_approved_sales_pro',
+  stripe_meter_event_name: 'approved_sales_pro',
 };
 
 export const STARTER_PLAN_ROW = {
@@ -60,7 +60,7 @@ export const STARTER_PLAN_ROW = {
   overage_price_cents: STARTER_OVERAGE_CENTS,
   stripe_price_id_base: 'price_base_starter',
   stripe_price_id_metered: 'price_metered_starter',
-  stripe_meter_event_name: 'sentinela_approved_sales_starter',
+  stripe_meter_event_name: 'approved_sales_starter',
 };
 
 export const ENTERPRISE_PLAN_ROW = {
@@ -74,7 +74,7 @@ export const ENTERPRISE_PLAN_ROW = {
   overage_price_cents: ENTERPRISE_OVERAGE_CENTS,
   stripe_price_id_base: 'price_base_enterprise',
   stripe_price_id_metered: 'price_metered_enterprise',
-  stripe_meter_event_name: 'sentinela_approved_sales_enterprise',
+  stripe_meter_event_name: 'approved_sales_enterprise',
 };
 
 export const UNLIMITED_PLAN_ROW = {

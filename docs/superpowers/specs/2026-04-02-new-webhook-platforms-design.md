@@ -8,7 +8,7 @@
 
 ## Overview
 
-Add 4 new checkout platform webhook integrations to the Sentinela system. Each platform follows the established processor pattern: an `@Injectable()` NestJS service with a `process()` method that normalizes platform-specific webhook payloads into the `sales` table format, including UTM/tracking extraction for Facebook Ads campaign linking.
+Add 4 new checkout platform webhook integrations to the Painel de Tracking system. Each platform follows the established processor pattern: an `@Injectable()` NestJS service with a `process()` method that normalizes platform-specific webhook payloads into the `sales` table format, including UTM/tracking extraction for Facebook Ads campaign linking.
 
 All 4 platforms send UTM data in their webhook payloads, enabling full ad attribution.
 

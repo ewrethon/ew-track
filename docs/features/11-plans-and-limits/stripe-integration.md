@@ -148,7 +148,7 @@ Idempotency guard: `INSERT ... ON CONFLICT (id) DO NOTHING` garante que mesmo ev
 | `customer.subscription.updated` | Detecta plan change / `cancel_at_period_end` / reactivation / downgrade agendado |
 | `customer.subscription.deleted` | Converte user pro Free + auto-trim |
 | `invoice.paid` | Apenas log |
-| `invoice.payment_failed` | Log no Discord com `{ userId, invoiceId, amount, attemptCount }` |
+| `invoice.payment_failed` | Log de aviso no servidor com o id da invoice |
 
 ### 5.3 Services
 
@@ -219,12 +219,12 @@ Idempotency guard: `INSERT ... ON CONFLICT (id) DO NOTHING` garante que mesmo ev
 `packages/backend/scripts/stripe-sync.ts` — idempotente. Rodar via:
 
 ```bash
-STRIPE_SECRET_KEY=sk_test_... npm run stripe:sync --workspace=@sentinel/backend
+STRIPE_SECRET_KEY=sk_test_... npm run stripe:sync --workspace=@painel/backend
 ```
 
 Provisiona (por plano: Pro, Starter, Enterprise):
-1. **Meter** — `sentinela_approved_sales_{slug}` (sum, default value 1).
-2. **Product** — `"Sentinela {Plano}"` com `metadata.plan_slug`.
+1. **Meter** — `approved_sales_{slug}` (sum, default value 1).
+2. **Product** — `"Painel de Tracking {Plano}"` com `metadata.plan_slug`.
 3. **Price base** — fixo mensal em BRL; nao edita existente (cria novo + arquiva se preco mudou).
 4. **Price metered** — por venda excedente, vinculado ao meter.
 5. **UPDATE `plan_rules`** com os 4 IDs + nome do meter event.
@@ -240,7 +240,7 @@ Atualiza `plan_rules` com os Stripe IDs. Rodar em test mode e live mode separada
 |---|---|---|
 | `STRIPE_SECRET_KEY` | Backend (Render) | `sk_live_...` prod / `sk_test_...` outros |
 | `STRIPE_WEBHOOK_SECRET` | Backend (Render) | `whsec_...` do webhook registrado |
-| `FRONTEND_URL` | Backend | `https://app.sentinela.com` |
+| `FRONTEND_URL` | Backend | `https://painel.seudominio.com.br` |
 | `VITE_STRIPE_PUBLISHABLE_KEY` | Frontend (Vercel) | `pk_live_...` em prod / `pk_test_...` em test. Carregada lazy pelo `lib/stripe.ts`. |
 
 ---
@@ -260,7 +260,6 @@ Atualiza `plan_rules` com os Stripe IDs. Rodar em test mode e live mode separada
 |---|---|
 | `SubscriptionsService.applyPlanChange` | Chamado por webhooks `subscription.created/updated/deleted` |
 | `SalesService.upsertFromWebhook` | Dispara `StripeOverageService.sendMeterEvent` fire-and-forget |
-| `DiscordLoggerService.logApiError` | Logs de payment failures e reconciliation |
 | Customer Portal Stripe | Self-service gerenciado pela Stripe |
 
 ---

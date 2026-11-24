@@ -334,7 +334,7 @@ export default function Dashboard() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 animate-sentinel-in">
+      <div className="space-y-6 animate-painel-in">
         {/* Workspace Switcher */}
         <div className="flex items-center gap-3">
         </div>
@@ -524,7 +524,7 @@ export default function Dashboard() {
           </div>
 
           {/* Right column: Sales panel — spans full height, no overflow */}
-          <div className="animate-sentinel-in-delay-1 min-h-0" style={{ overflow: 'hidden' }}>
+          <div className="animate-painel-in-delay-1 min-h-0" style={{ overflow: 'hidden' }}>
             <RealtimeSalesPanel recentSales={recentSales} loading={loading} blurValues={isPrivacyHidden} />
           </div>
         </div>

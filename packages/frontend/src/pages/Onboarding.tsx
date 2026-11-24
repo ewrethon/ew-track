@@ -10,6 +10,7 @@ import { Facebook, Copy, Check, CheckCircle, ArrowRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFacebookConnection } from '@/hooks/useFacebookConnection';
 import { useAuth } from '@/contexts/AuthContext';
+import { absoluteApiUrl } from '@/lib/apiUrl';
 
 const steps = [
   { id: 1, title: 'Conectar Facebook' },
@@ -30,7 +31,7 @@ export default function Onboarding() {
     isValid,
   } = useFacebookConnection();
 
-  const webhookUrl = `https://api.sentinel.app/webhook/${selectedCheckout?.toLowerCase() || 'checkout'}/abc123`;
+  const webhookUrl = `${absoluteApiUrl()}/webhooks/${selectedCheckout?.toLowerCase() || 'checkout'}`;
 
   const handleConnectFacebook = () => {
     if (!user?.id) return;
@@ -55,7 +56,7 @@ export default function Onboarding() {
     if (currentStep < 3) {
       setCurrentStep(currentStep + 1);
     } else {
-      localStorage.removeItem('sentinel_needsOnboarding');
+      localStorage.removeItem('painel_needsOnboarding');
       navigate('/dashboard');
     }
   };
@@ -68,7 +69,7 @@ export default function Onboarding() {
 
   return (
     <div className="min-h-screen bg-background p-4">
-      <div className="mx-auto max-w-2xl animate-sentinel-in">
+      <div className="mx-auto max-w-2xl animate-painel-in">
         {/* Progress Bar */}
         <div className="mb-8">
           <div className="flex items-center justify-between">

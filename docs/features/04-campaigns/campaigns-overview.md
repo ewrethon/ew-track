@@ -35,7 +35,7 @@ Fornecer uma visao hierarquica e detalhada das campanhas de Facebook Ads do usua
 **Modo privacidade (botao de olho no header):**
 - Alterna o borrado de **nome**, **orcamento** e **gasto** nas tres tabelas (campanhas, conjuntos, anuncios), incluindo a linha de totais.
 - Colunas de resultado (vendas, receita, ROAS, CPA, impressoes, cliques) seguem visiveis: o objetivo e esconder quanto se investe e em que, nao os indicadores.
-- Compartilha o estado com o botao do Dashboard via `usePrivacyMode` (`localStorage: sentinel_dashboard_privacy`), entao ligar em uma tela liga na outra.
+- Compartilha o estado com o botao do Dashboard via `usePrivacyMode` (`localStorage: painel_dashboard_privacy`), entao ligar em uma tela liga na outra.
 - O borrado e visual: o valor continua no DOM. Serve para quem esta ao lado da tela, nao para negar dado ao proprio usuario.
 
 **Filtros:**

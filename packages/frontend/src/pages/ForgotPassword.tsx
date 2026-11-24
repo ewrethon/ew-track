@@ -45,7 +45,7 @@ export default function ForgotPassword() {
         <div className="absolute inset-0 overflow-hidden">
           <div className="absolute top-1/4 -left-32 h-64 w-64 rounded-full bg-primary/5 blur-[120px]" />
         </div>
-        <div className="relative z-10 w-full max-w-sm px-4 animate-sentinel-in">
+        <div className="relative z-10 w-full max-w-sm px-4 animate-painel-in">
           <div className="liquid-glass rounded-2xl p-8 text-center">
             <CheckCircle className="mx-auto mb-4 h-12 w-12 text-accent-readable" />
             <h2 className="text-xl font-semibold text-foreground mb-2">E-mail enviado!</h2>
@@ -72,7 +72,7 @@ export default function ForgotPassword() {
         <div className="absolute bottom-1/4 -right-32 h-64 w-64 rounded-full bg-foreground/3 blur-[100px]" />
       </div>
 
-      <div className="relative z-10 w-full max-w-sm px-4 animate-sentinel-in">
+      <div className="relative z-10 w-full max-w-sm px-4 animate-painel-in">
         <div className="mb-10 text-center">
           <Logo size="lg" className="justify-center" />
           <p className="mt-2 text-sm text-muted-foreground">

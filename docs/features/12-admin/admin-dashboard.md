@@ -8,7 +8,7 @@
 
 ## 1. Proposito
 
-O painel administrativo fornece uma visao geral consolidada de toda a plataforma Sentinela para administradores. Exibe metricas-chave como total de usuarios, novos usuarios, conexoes ativas do Facebook, total de campanhas, vendas e receita. Inclui graficos de evolucao de novos usuarios (ultimos 30 dias) e distribuicao por plano, alem de tabelas com usuarios recentes e erros de sincronizacao. E a pagina inicial da area administrativa e permite ao admin navegar rapidamente para detalhes de usuarios ou investigar problemas de sync.
+O painel administrativo fornece uma visao geral consolidada de toda a plataforma Painel de Tracking para administradores. Exibe metricas-chave como total de usuarios, novos usuarios, conexoes ativas do Facebook, total de campanhas, vendas e receita. Inclui graficos de evolucao de novos usuarios (ultimos 30 dias) e distribuicao por plano, alem de tabelas com usuarios recentes e erros de sincronizacao. E a pagina inicial da area administrativa e permite ao admin navegar rapidamente para detalhes de usuarios ou investigar problemas de sync.
 
 ---
 

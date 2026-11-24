@@ -8,7 +8,7 @@
 
 ## 1. Proposito
 
-A pagina de gestao de planos permite aos administradores visualizar e editar as regras de todos os planos da plataforma Sentinela (free, starter, pro, enterprise, unlimited). O admin pode ajustar limites numericos (campanhas, vendas, integracoes, contas de anuncio, workspaces, intervalo de sync) e habilitar/desabilitar feature gates (globo de vendas, relatorios avancados, funil de conversao, auto-sync, acesso a API). As alteracoes afetam imediatamente todos os usuarios do plano modificado.
+A pagina de gestao de planos permite aos administradores visualizar e editar as regras de todos os planos da plataforma Painel de Tracking (free, starter, pro, enterprise, unlimited). O admin pode ajustar limites numericos (campanhas, vendas, integracoes, contas de anuncio, workspaces, intervalo de sync) e habilitar/desabilitar feature gates (globo de vendas, relatorios avancados, funil de conversao, auto-sync, acesso a API). As alteracoes afetam imediatamente todos os usuarios do plano modificado.
 
 ---
 

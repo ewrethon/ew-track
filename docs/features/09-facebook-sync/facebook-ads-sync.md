@@ -8,7 +8,7 @@
 
 ## 1. Proposito
 
-A sincronizacao de anuncios do Facebook e o mecanismo central que importa dados de campanhas, conjuntos de anuncios, anuncios e insights diarios da API do Facebook Ads para o banco de dados local do Sentinela. O processo roda automaticamente a cada 5 minutos via cron job, verificando quais usuarios possuem agendamentos pendentes, e tambem pode ser disparado manualmente pelo usuario ou forçado por um administrador. Apos a sincronizacao dos dados de anuncios, o sistema executa um rematch de vendas para vincular transacoes recebidas via webhook aos anuncios correspondentes usando parametros UTM. Essa funcionalidade e essencial para que metricas como ROI, ROAS e custo por venda sejam calculadas corretamente.
+A sincronizacao de anuncios do Facebook e o mecanismo central que importa dados de campanhas, conjuntos de anuncios, anuncios e insights diarios da API do Facebook Ads para o banco de dados local do Painel de Tracking. O processo roda automaticamente a cada 5 minutos via cron job, verificando quais usuarios possuem agendamentos pendentes, e tambem pode ser disparado manualmente pelo usuario ou forçado por um administrador. Apos a sincronizacao dos dados de anuncios, o sistema executa um rematch de vendas para vincular transacoes recebidas via webhook aos anuncios correspondentes usando parametros UTM. Essa funcionalidade e essencial para que metricas como ROI, ROAS e custo por venda sejam calculadas corretamente.
 
 ---
 

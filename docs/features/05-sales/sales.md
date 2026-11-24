@@ -5,7 +5,7 @@
 A pagina de Vendas e o painel central para visualizacao e analise de todas as transacoes recebidas via webhooks das plataformas de checkout integradas. Ela permite ao usuario filtrar, buscar e analisar vendas por multiplos criterios, visualizar metricas consolidadas (faturamento bruto, liquido, ticket medio, taxa de reembolso), explorar graficos de distribuicao por produto e UTM, e inspecionar os detalhes completos de cada venda individual, incluindo dados de atribuicao de anuncios.
 
 > **Caminhos de ingestao de vendas:**
-> Vendas no Sentinela chegam por dois caminhos, diferenciados pela coluna `sales.source`:
+> Vendas no Painel de Tracking chegam por dois caminhos, diferenciados pela coluna `sales.source`:
 > 1. **Webhook** (`source='webhook'`) — tempo real, disparado pelas integracoes de checkout configuradas. **Conta** no limite mensal do plano.
 > 2. **Import retroativo** (`source='import'`) — upload manual de CSV/XLSX exportado da plataforma (v1: apenas Hotmart). **NAO conta** no limite do plano, para permitir popular o historico livremente.
 >

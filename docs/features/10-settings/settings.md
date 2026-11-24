@@ -76,7 +76,7 @@ Fluxo especial — troca de e-mail:
 | # | Regra | Condicao | Resultado Esperado |
 |---|-------|----------|--------------------|
 | RN-01 | Email editavel com confirmacao | Usuario tenta alterar email | Modal de confirmacao mostra transicao, avisa deslogamento, e dispara `PATCH /api/me/email` |
-| RN-02 | Validacao de email | Email duplicado (unique constraint) | Erro no backend, embed vermelho no Discord, toast de erro |
+| RN-02 | Validacao de email | Email duplicado (unique constraint) | Erro no backend, toast de erro |
 | RN-03 | Status do plano | `subscription_end < now` | Badge exibe "Expirado" com cor vermelha |
 | RN-04 | Plano ativo | `subscription_end >= now` ou sem data | Badge exibe "Ativo" com cor do plano |
 | RN-05 | Botao upgrade | Plano `free` ou expirado | Botao "Fazer Upgrade" e exibido |
@@ -140,25 +140,21 @@ company_costs.user_id -> auth.users(id) ON DELETE CASCADE
 **PATCH /api/me/profile**
 - Recebe `{ name }` no body.
 - Atualiza `profiles.name` do usuario autenticado.
-- Emite log Discord no canal `accountChanges` (verde se sucesso, vermelho se erro).
 
 **PATCH /api/me/email**
 - Recebe `{ email }` no body.
 - Valida que email nao e duplicado em `profiles.email`.
 - Atualiza `auth.users.email`, `profiles.email` e `stripe.customers.email` (best-effort).
 - Revoga todas as sessoes do usuario com `auth.admin.signOut(userId, 'global')`.
-- Emite log Discord no canal `accountChanges` com status de sincronizacao Stripe.
 
 **PATCH /api/me/password**
 - Recebe `{ password }` no body.
 - Atualiza senha em `auth.users` via `auth.admin.updateUserById()`.
-- Emite log Discord no canal `accountChanges` (sem exibir a senha).
 
 **PATCH /api/me/tax-id**
 - Recebe `{ tax_id }` no body.
 - Valida CPF/CNPJ usando helper `validateTaxId()`.
 - Atualiza `profiles.tax_id` e sincroniza com `stripe.customers.taxIds`.
-- Emite log Discord no canal `accountChanges` com status de sincronizacao Stripe.
 
 **GET /api/integrations/company-costs**
 - Busca todos os registros de `company_costs` onde `user_id` = usuario autenticado.
@@ -240,7 +236,6 @@ EditableRow gerencia estado local. Mutations (`usePatchProfile`, `usePatchEmail`
 |---|---|---|
 | AuthContext | Contexto | Fornece dados do usuario logado e funcao `updateUser` |
 | useCompanyCosts | Hook | Gerencia CRUD de custos da empresa |
-| DiscordLogger | Servico Backend | Emite logs de mudancas de perfil em tempo real |
 | Financial page | Consumidor | Custos configurados aqui sao usados nos calculos de faturamento liquido |
 | Dashboard | Consumidor | Metricas de lucro consideram custos da empresa |
 
@@ -250,7 +245,7 @@ EditableRow gerencia estado local. Mutations (`usePatchProfile`, `usePatchEmail`
 
 | Cenario | Tratamento |
 |---|---|
-| Email duplicado | Toast de erro "Este e-mail ja esta em uso"; embed vermelho no Discord |
+| Email duplicado | Toast de erro "Este e-mail ja esta em uso" |
 | Nome ou valor de custo vazio | `handleAddCost` retorna silenciosamente sem acao |
 | Erro ao buscar custos | `console.error` no hook; UI exibe lista vazia |
 | Erro ao adicionar custo | Toast "Nao foi possivel adicionar o custo" com variant destructive |
@@ -259,7 +254,7 @@ EditableRow gerencia estado local. Mutations (`usePatchProfile`, `usePatchEmail`
 | Plano desconhecido | Fallback para dados do plano `free` |
 | Usuario sem nome | Avatar exibe "U" como fallback |
 | CPF/CNPJ invalido | Toast de erro + destacar campo com feedback visual |
-| Stripe sync falha (best-effort) | Badge `⚠️ Stripe pendente` no embed verde, sem considerar como erro |
+| Stripe sync falha (best-effort) | Resposta 200 com `stripeSynced: false`; toast avisa que a sincronizacao externa ficou pendente |
 
 ---
 
@@ -275,8 +270,6 @@ EditableRow gerencia estado local. Mutations (`usePatchProfile`, `usePatchEmail`
 - [ ] Testar edicao de senha (nunca exibir valor em logs/toasts)
 - [ ] Verificar que apenas 1 item pode estar em edicao por vez
 - [ ] Testar botao Cancelar interrompe edicao
-- [ ] Verificar embed verde no Discord para cada acao bem-sucedida
-- [ ] Verificar embed vermelho no Discord para erros
 - [ ] Confirmar que sincronizacao Stripe exibe badge ⚠️ pendente se falhar
 
 **Aba Plano:**

@@ -2,7 +2,7 @@
 
 ## 1. Proposito
 
-As integracoes de checkout permitem que o usuario conecte plataformas de vendas de produtos digitais ao Sentinela. Cada plataforma envia dados de vendas via webhook (HTTP POST) para uma URL dedicada, permitindo que o sistema registre transacoes automaticamente na tabela `sales`. O Sentinela suporta 16 plataformas: Hotmart, Kiwify, Kirvano, Guru Digital, Perfect Pay, Ticto, PayT, Cakto, Hubla, CartPanda, GG Checkout, LastLink, Eduzz, Mundpay, Monetizze e Greenn. Cada integracao requer um token de autenticacao para validar a origem dos webhooks. **LastLink exige uma integracao por produto** (nao uma por conta). **Mundpay autentica via query param `?token=...` na URL** (nao permite headers customizados).
+As integracoes de checkout permitem que o usuario conecte plataformas de vendas de produtos digitais ao Painel de Tracking. Cada plataforma envia dados de vendas via webhook (HTTP POST) para uma URL dedicada, permitindo que o sistema registre transacoes automaticamente na tabela `sales`. O Painel de Tracking suporta 16 plataformas: Hotmart, Kiwify, Kirvano, Guru Digital, Perfect Pay, Ticto, PayT, Cakto, Hubla, CartPanda, GG Checkout, LastLink, Eduzz, Mundpay, Monetizze e Greenn. Cada integracao requer um token de autenticacao para validar a origem dos webhooks. **LastLink exige uma integracao por produto** (nao uma por conta). **Mundpay autentica via query param `?token=...` na URL** (nao permite headers customizados).
 
 ---
 
@@ -22,7 +22,7 @@ As integracoes de checkout permitem que o usuario conecte plataformas de vendas 
    - Indicador visual de status: configurada (com toggle ativa/inativa) ou nao configurada.
 3. O usuario clica em uma plataforma para abrir o `CheckoutConfigModal`.
 4. O modal exibe:
-   - **URL do Webhook** (somente leitura, com botao copiar): gerada automaticamente no formato `https://api.sentinelatracker.com.br/webhook-{platform}`.
+   - **URL do Webhook** (somente leitura, com botao copiar): gerada automaticamente no formato `https://painel.seudominio.com.br/api/webhook-{platform}`.
    - **Campo de Token**: label e help text especificos da plataforma (ex: "Hottok" para Hotmart, "API Token" para Guru).
    - **Instrucoes passo a passo**: lista numerada com orientacoes especificas para configurar o webhook na plataforma.
 5. O usuario cola o token e clica em "Salvar".
@@ -51,12 +51,12 @@ As integracoes de checkout permitem que o usuario conecte plataformas de vendas 
 |---|---|---|
 | RN01 | 16 plataformas suportadas | hotmart, kiwify, kirvano, guru, perfectpay, ticto, payt, cakto, hubla, cartpanda, ggcheckout, lastlink, eduzz, mundpay, monetizze, greenn |
 | RN02 | Token obrigatorio | O campo `webhook_secret` (ou `api_token` para Guru) e obrigatorio para salvar |
-| RN03 | URL do webhook fixa | Formato: `https://api.sentinelatracker.com.br/webhook-{platform}` |
+| RN03 | URL do webhook fixa | Formato: `https://painel.seudominio.com.br/api/webhook-{platform}` |
 | RN04 | Auto-link ao workspace | Se `workspace_id` fornecido no payload, a integracao e vinculada automaticamente via `workspace_checkout_integrations` |
 | RN05 | Toggle sem perda de dados | Desativar uma integracao muda apenas `is_active` para false; configuracao preservada |
 | RN06 | Filtro por workspace | Na UI, integracoes sao filtradas por `activeCheckoutIds` do workspace ativo |
 | RN07 | Upsert de integracao | Se `body.id` presente no POST, atualiza existente; senao, insere nova |
-| RN08 | Webhook domain fixo | URL usa dominio de producao `api.sentinelatracker.com.br` independente do ambiente |
+| RN08 | Webhook no dominio do painel | URL usa a mesma origem do painel (`<dominio do painel>/api/webhooks/<plataforma>`) |
 | RN09 | Instrucoes por plataforma | Cada plataforma tem instrucoes especificas definidas em `CHECKOUT_PLATFORMS` |
 | RN10 | Invalidacao de cache | Apos salvar integracao, `queryClient.invalidateQueries({ queryKey: ['workspaces'] })` para atualizar vinculacoes |
 
@@ -181,7 +181,7 @@ Service: `IntegrationsService.deleteCheckoutIntegration(userId, id)`
 
 **Logica de generateWebhookUrl:**
 ```typescript
-const WEBHOOK_DOMAIN = 'https://api.sentinelatracker.com.br';
+const WEBHOOK_DOMAIN = 'https://painel.seudominio.com.br/api';
 const generateWebhookUrl = (platform: CheckoutPlatform): string => {
   return `${WEBHOOK_DOMAIN}/webhook-${platform}`;
 };
@@ -278,7 +278,7 @@ const filteredIntegrations = useMemo(() => {
 |---|---|---|
 | Q01 | Validacao de token | Nao ha validacao do token contra a plataforma de checkout no momento do cadastro. O usuario so descobre que o token esta errado quando o webhook falha |
 | Q02 | CHECK constraint sincronizado | A migration `20260504200000_add_eduzz_mundpay_monetizze_greenn_to_platform_check.sql` adicionou as 4 novas plataformas; o CHECK total agora inclui 16 plataformas. Adicoes futuras devem entrar via nova migration |
-| Q03 | Webhook URL por produto | Atualmente a URL e unica por plataforma. Algumas plataformas permitem configurar webhooks por produto, mas o Sentinela nao diferencia |
+| Q03 | Webhook URL por produto | Atualmente a URL e unica por plataforma. Algumas plataformas permitem configurar webhooks por produto, mas o Painel de Tracking nao diferencia |
 | Q04 | Rate limiting em webhooks | Nao ha rate limiting nos endpoints de webhook. Uma plataforma enviando muitos webhooks simultaneos pode sobrecarregar o sistema |
 | Q05 | Retry de webhooks | O sistema possui `webhook_queue` para retry, mas a integracao entre o handler de webhook e a fila nao esta completamente documentada |
 | Q06 | Campo api_token | Adicionado especificamente para Guru Digital. Outras plataformas usam apenas `webhook_secret`. A separacao de campos pode precisar de melhor organizacao |
@@ -298,7 +298,7 @@ const filteredIntegrations = useMemo(() => {
 | Hubla | webhook-hubla | Token do Webhook | Comunidades e infoprodutos; token na aba "Autenticacao" da regra de webhook |
 | CartPanda | webhook-cartpanda | Token do Webhook | Checkout; token no menu das iniciais (canto superior direito), com webhooks separados por evento |
 | GG Checkout | webhook-ggcheckout | Token do Webhook | Checkout otimizado; campo "Secret" definido pelo usuario (mesmo valor em ambos os lados) |
-| LastLink | webhook-lastlink | Token do Webhook | Assinaturas e infoprodutos; **integracao por produto** (cria-se uma integracao no Sentinela para cada produto rastreado) |
+| LastLink | webhook-lastlink | Token do Webhook | Assinaturas e infoprodutos; **integracao por produto** (cria-se uma integracao no Painel de Tracking para cada produto rastreado) |
 | Eduzz | webhook-eduzz | Chave de Acesso | Plataforma de produtos digitais; auth via header `x-eduzz-token` ou `x-signature` (HMAC SHA-256 do raw body) |
 | Mundpay | webhook-mundpay | Token do Webhook | Checkout de pagamentos; auth via query param `?token=...` (Mundpay nao permite headers customizados) |
 | Monetizze | webhook-monetizze | Chave Unica | Plataforma de afiliados; token chamado "Chave Unica" no painel da Monetizze |

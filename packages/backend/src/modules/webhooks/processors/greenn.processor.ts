@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { WebhooksService } from '../webhooks.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 import { SalesService } from '../../sales/sales.service';
 
 const APPROVED_STATUSES = new Set(['paid']);
@@ -18,7 +17,6 @@ export class GreennProcessor {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly webhooksService: WebhooksService,
-    private readonly discordLogger: DiscordLoggerService,
     private readonly salesService: SalesService,
   ) {}
 
@@ -76,12 +74,6 @@ export class GreennProcessor {
       .maybeSingle();
 
     if (integrationError || !integration) {
-      this.discordLogger.logError('greenn', {
-        errorType: 'token_invalid',
-        message: 'Token não corresponde a nenhuma integração ativa',
-        suggestion: 'Verificar Webhook Token na Greenn (Sistema > Tokens e API Key)',
-        tokenPartial: authToken ? authToken.slice(-4) : null,
-      });
       return {
         status: 401,
         body: { error: 'Invalid token or integration not found' },
@@ -216,19 +208,6 @@ export class GreennProcessor {
         }
       }
 
-      this.discordLogger.logRefund('greenn', {
-        amount,
-        customerName: client.name || null,
-        customerEmail: client.email || null,
-        productName,
-        paymentMethod: sale.method || 'unknown',
-        adMatched: !!adId,
-        utmSource,
-        utmMedium,
-        utmCampaign,
-        utmContent,
-        utmTerm,
-      });
       await supabaseAdmin
         .from('checkout_integrations')
         .update({ last_webhook_at: new Date().toISOString() })
@@ -246,20 +225,6 @@ export class GreennProcessor {
         utmTerm,
       });
     }
-
-    this.discordLogger.logSale('greenn', {
-      amount,
-      customerName: client.name || null,
-      customerEmail: client.email || null,
-      productName,
-      paymentMethod: sale.method || 'unknown',
-      adMatched: !!adId,
-      utmSource,
-      utmMedium,
-      utmCampaign,
-      utmContent,
-      utmTerm,
-    });
 
     await supabaseAdmin
       .from('checkout_integrations')

@@ -6,7 +6,7 @@
 ## Autenticação
 Mundpay **não permite headers customizados** no painel de configuração de webhook. Por isso, o token é passado como query param (`?token=...`) na própria URL do webhook.
 
-O usuário gera um token aleatório no Sentinela (botão "Gerar token") e cola a URL completa (já com `?token=...`) no campo "Webhook URL" da Mundpay.
+O usuário gera um token aleatório no Painel de Tracking (botão "Gerar token") e cola a URL completa (já com `?token=...`) no campo "Webhook URL" da Mundpay.
 
 > **Nota de segurança:** query-param tokens aparecem em logs de acesso HTTP. O usuário pode rotacionar o token a qualquer momento via Edit Integration.
 
@@ -20,7 +20,7 @@ A plataforma é registrada como `SELF_AUTHENTICATING_PLATFORMS` no controller �
 | `order.chargedback` (`status=chargedback`) | refunded |
 
 ## Mapeamento de campos
-| Sentinela `sales.<col>` | Mundpay JSON |
+| Painel de Tracking `sales.<col>` | Mundpay JSON |
 |---|---|
 | `external_id` | `mundpay_{id}` |
 | `amount` | `amount / 100` (cents → reais); se `use_commission_value`, usa `net_amount / 100` |

@@ -247,7 +247,7 @@ export default function Campaigns() {
   if (!hasWorkspace) {
     return (
       <DashboardLayout>
-        <div className="space-y-6 animate-sentinel-in">
+        <div className="space-y-6 animate-painel-in">
           <div>
             <h1 className="text-xl font-semibold text-foreground">Campanhas</h1>
             <p className="text-sm text-muted-foreground/70 mt-1">Gerencie e analise suas campanhas</p>
@@ -269,7 +269,7 @@ export default function Campaigns() {
   if (!fbLoading && !hasFacebookConnection) {
     return (
       <DashboardLayout>
-        <div className="space-y-6 animate-sentinel-in">
+        <div className="space-y-6 animate-painel-in">
           <div>
             <h1 className="text-xl font-semibold text-foreground">Campanhas</h1>
             <p className="text-sm text-muted-foreground/70 mt-1">Gerencie e analise suas campanhas</p>
@@ -298,7 +298,7 @@ export default function Campaigns() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-4 animate-sentinel-in">
+      <div className="space-y-4 animate-painel-in">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>

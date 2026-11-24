@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { WebhooksService } from '../webhooks.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 import { SalesService } from '../../sales/sales.service';
 
 @Injectable()
@@ -11,7 +10,6 @@ export class TictoProcessor {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly webhooksService: WebhooksService,
-    private readonly discordLogger: DiscordLoggerService,
     private readonly salesService: SalesService,
   ) {}
 
@@ -62,12 +60,6 @@ export class TictoProcessor {
       .maybeSingle();
 
     if (integrationError || !integration) {
-      this.discordLogger.logError('ticto', {
-        errorType: 'token_invalid',
-        message: 'Token não corresponde a nenhuma integração ativa',
-        suggestion: 'Verificar com o usuário se o token está correto',
-        tokenPartial: authToken ? authToken.slice(-4) : null,
-      });
       return {
         status: 401,
         body: { error: 'Invalid token or integration not found' },
@@ -180,16 +172,6 @@ export class TictoProcessor {
         }
       }
 
-      this.discordLogger.logRefund('ticto', {
-        amount, customerName: customer.name || null, customerEmail: customer.email || null,
-        productName: item.product_name || null, paymentMethod: payload.payment_method || 'unknown',
-        adMatched: !!extractedAdId,
-        utmSource: tracking.utm_source || queryParams.utm_source || null,
-        utmMedium: tracking.utm_medium || queryParams.utm_medium || null,
-        utmCampaign: tracking.utm_campaign || queryParams.utm_campaign || null,
-        utmContent: tracking.utm_content || queryParams.utm_content || null,
-        utmTerm: tracking.utm_term || queryParams.utm_term || null,
-      });
       await supabaseAdmin.from('checkout_integrations').update({ last_webhook_at: new Date().toISOString() }).eq('id', integrationId);
       return { status: 200, body: { success: true, action: 'refunded', status } };
     }
@@ -204,25 +186,6 @@ export class TictoProcessor {
         utmContent: tracking.utm_content || queryParams.utm_content || null,
         utmTerm: tracking.utm_term || queryParams.utm_term || null,
       });
-    }
-
-    const logData = {
-      amount,
-      customerName: customer.name || null,
-      customerEmail: customer.email || null,
-      productName: item.product_name || null,
-      paymentMethod: payload.payment_method || 'unknown',
-      adMatched: !!extractedAdId,
-      utmSource: tracking.utm_source || queryParams.utm_source || null,
-      utmMedium: tracking.utm_medium || queryParams.utm_medium || null,
-      utmCampaign: tracking.utm_campaign || queryParams.utm_campaign || null,
-      utmContent: tracking.utm_content || queryParams.utm_content || null,
-      utmTerm: tracking.utm_term || queryParams.utm_term || null,
-    };
-    if (status === 'approved') {
-      this.discordLogger.logSale('ticto', logData);
-    } else {
-      this.discordLogger.logRefund('ticto', logData);
     }
 
     await supabaseAdmin

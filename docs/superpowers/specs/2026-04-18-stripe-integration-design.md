@@ -3,7 +3,7 @@
 **Data:** 2026-04-18
 **Status:** Aprovado para implementação
 **Autor:** Matheus Valois (com assistência de Claude)
-**Escopo:** Integrar o Sentinela com Stripe para cobrança das assinaturas (Pro, Starter, Enterprise), overage via Meter Events, e self-service via Customer Portal.
+**Escopo:** Integrar o Painel de Tracking com Stripe para cobrança das assinaturas (Pro, Starter, Enterprise), overage via Meter Events, e self-service via Customer Portal.
 
 **Pré-requisito:** a refatoração de plan-limits (spec `2026-04-17-plan-limits-refactor-design.md`) está completa. As tabelas `subscriptions`, `usage_overage`, `sales.blocked_by_limit` e os TODO(stripe) markers existem e estão prontos.
 
@@ -159,7 +159,7 @@ packages/backend/scripts/
 |---|---|---|
 | `STRIPE_SECRET_KEY` | Backend (Render, local) | `sk_live_...` prod / `sk_test_...` outros |
 | `STRIPE_WEBHOOK_SECRET` | Backend (Render, local) | `whsec_...` do webhook registrado |
-| `FRONTEND_URL` | Backend | `https://app.sentinela.com` (success/cancel URLs do Checkout) |
+| `FRONTEND_URL` | Backend | `https://painel.seudominio.com.br` (success/cancel URLs do Checkout) |
 
 ---
 
@@ -172,12 +172,12 @@ Script idempotente. Roda via `npm run stripe:sync`. Lê `STRIPE_SECRET_KEY` do e
 Para cada um de Pro, Starter, Enterprise, na ordem:
 
 1. **Upsert Meter**
-   - Nome: `sentinela_approved_sales_{slug}` (pro/starter/ent).
+   - Nome: `approved_sales_{slug}` (pro/starter/ent).
    - Aggregation: `sum` com default value `1` por evento.
    - Se existe: skip. Senão: `stripe.billing.meters.create(...)`.
 
 2. **Upsert Product**
-   - Nome: `"Sentinela Pro"` etc.
+   - Nome: `"Plano Pro"` etc.
    - Busca por `metadata.plan_slug == <slug>`. Se existe e nome mudou, update. Senão, create com `metadata: { plan_slug }`.
 
 3. **Upsert Price base**
@@ -201,7 +201,7 @@ Após processar todos os planos:
 
 ```typescript
 stripe.billingPortal.configurations.create({
-  business_profile: { headline: 'Sentinela Billing' },
+  business_profile: { headline: 'Painel de Tracking Billing' },
   features: {
     subscription_update: {
       enabled: true,
@@ -220,7 +220,7 @@ stripe.billingPortal.configurations.create({
 });
 ```
 
-Se configuração já existe (busca por `business_profile.headline == 'Sentinela Billing'`), faz `update` em vez de `create`.
+Se configuração já existe (busca por `business_profile.headline == 'Painel de Tracking Billing'`), faz `update` em vez de `create`.
 
 ### 5.3 Output + checklist
 
@@ -422,7 +422,7 @@ Se o evento não encaixar em nenhuma categoria (ex: mudança de quantidade, meta
 
 #### `invoice.payment_failed`
 
-- Apenas log no Discord com `{ type: 'payment_failed', userId, invoiceId, amount, attemptCount: invoice.attempt_count }`.
+- Apenas log no servidor com `{ type: 'payment_failed', userId, invoiceId, amount, attemptCount: invoice.attempt_count }`.
 - Sem ação destrutiva — Stripe gerencia retries (configurado para 2, depois cancela). Quando cancelar, `customer.subscription.deleted` entra.
 
 ### 7.5 Idempotência (defesa em múltiplas camadas)
@@ -519,10 +519,6 @@ export class StripeOverageReconciliationCron {
     }
 
     if ((pending?.length ?? 0) > 100) {
-      await this.discord.logApiError({
-        endpoint: 'overage-reconciliation',
-        error: `High pending count: ${pending?.length} overage events unreported`,
-      } as any);
     }
   }
 }
@@ -604,17 +600,6 @@ Rodados após `stripe-sync.ts` provisionar produtos em test mode. Fluxos:
 ---
 
 ## 12. Observabilidade
-
-### Discord logs
-- `stripe_webhook_received` (sucesso) — event type, id, user_id.
-- `stripe_webhook_failed` — erro, severity alta.
-- `meter_event_sent_ok` / `meter_event_send_failed` / `meter_event_reconciled`.
-- `stripe_subscription_canceled` — user volta pro Free.
-- `payment_failed` — user + amount + attempt.
-
-### Alertas (Discord)
-- `count(stripe_webhook_events WHERE type = 'invoice.payment_failed' AND processed_at > now() - 1 day)` > 5 — churn spike.
-- Reconciliation cron: se >100 overages pendentes, alerta alto.
 
 ---
 

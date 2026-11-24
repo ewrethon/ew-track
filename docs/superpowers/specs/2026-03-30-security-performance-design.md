@@ -6,7 +6,7 @@
 
 ## Context
 
-Sentinela handles hundreds of active users, thousands of daily webhook events, and ~15K rows in the sales table. The system works correctly today, but an audit identified security vulnerabilities and performance gaps that should be addressed before the system scales further.
+Painel de Tracking handles hundreds of active users, thousands of daily webhook events, and ~15K rows in the sales table. The system works correctly today, but an audit identified security vulnerabilities and performance gaps that should be addressed before the system scales further.
 
 **Constraint**: All improvements must preserve existing business logic and API contracts. No feature changes.
 

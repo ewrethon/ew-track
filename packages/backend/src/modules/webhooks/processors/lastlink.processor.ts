@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { WebhooksService } from '../webhooks.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 import { SalesService } from '../../sales/sales.service';
 
 @Injectable()
@@ -11,7 +10,6 @@ export class LastLinkProcessor {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly webhooksService: WebhooksService,
-    private readonly discordLogger: DiscordLoggerService,
     private readonly salesService: SalesService,
   ) {}
 
@@ -56,7 +54,6 @@ export class LastLinkProcessor {
 
     // Ignore test events
     if (payload.IsTest === true) {
-      this.discordLogger.logTestIgnored('lastlink');
       return {
         status: 200,
         body: {
@@ -79,12 +76,6 @@ export class LastLinkProcessor {
       .maybeSingle();
 
     if (integrationError || !integration) {
-      this.discordLogger.logError('lastlink', {
-        errorType: 'token_invalid',
-        message: 'Token não corresponde a nenhuma integração ativa',
-        suggestion: 'Verificar com o usuário se o token está correto',
-        tokenPartial: authToken ? authToken.slice(-4) : null,
-      });
       return {
         status: 401,
         body: { error: 'Invalid token or integration not found' },
@@ -214,17 +205,6 @@ export class LastLinkProcessor {
       });
     }
 
-    const logData = {
-      amount,
-      customerName: buyer.Name ? buyer.Name.trim() : null,
-      customerEmail: buyer.Email || null,
-      productName: product.Name || null,
-      paymentMethod: payment.PaymentMethod || null,
-      adMatched: !!adId,
-      utmSource, utmMedium, utmCampaign, utmContent, utmTerm,
-    };
-    this.discordLogger.logSale('lastlink', logData);
-
     await supabaseAdmin
       .from('checkout_integrations')
       .update({ last_webhook_at: new Date().toISOString() })
@@ -297,23 +277,8 @@ export class LastLinkProcessor {
 
     if (updateError) {
       this.logger.error('Error updating sale to refunded:', updateError);
-      this.discordLogger.logError('lastlink', {
-        errorType: 'save_failed',
-        message: 'Erro ao inserir/atualizar venda no banco de dados',
-        suggestion: 'Verificar logs do servidor e status do Supabase',
-      });
       throw updateError;
     }
-
-    this.discordLogger.logRefund('lastlink', {
-      amount: 0,
-      customerName: null,
-      customerEmail: null,
-      productName: null,
-      paymentMethod: null,
-      adMatched: false,
-      utmSource: null, utmMedium: null, utmCampaign: null, utmContent: null, utmTerm: null,
-    });
 
     await supabaseAdmin
       .from('checkout_integrations')

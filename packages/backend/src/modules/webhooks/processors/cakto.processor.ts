@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { WebhooksService } from '../webhooks.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 import { SalesService } from '../../sales/sales.service';
 
 const APPROVED_EVENTS = new Set(['purchase_approved']);
@@ -15,7 +14,6 @@ export class CaktoProcessor {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly webhooksService: WebhooksService,
-    private readonly discordLogger: DiscordLoggerService,
     private readonly salesService: SalesService,
   ) {}
 
@@ -64,12 +62,6 @@ export class CaktoProcessor {
       .single();
 
     if (integrationError || !integration) {
-      this.discordLogger.logError('cakto', {
-        errorType: 'token_invalid',
-        message: 'Token não corresponde a nenhuma integração ativa',
-        suggestion: 'Verificar com o usuário se o token está correto',
-        tokenPartial: authToken ? authToken.slice(-4) : null,
-      });
       return {
         status: 401,
         body: { error: 'Invalid token or integration not found' },
@@ -184,11 +176,6 @@ export class CaktoProcessor {
         }
       }
 
-      this.discordLogger.logRefund('cakto', {
-        amount, customerName: customer.name || null, customerEmail: customer.email || null,
-        productName: data.product?.name || data.offer?.name || null, paymentMethod: data.paymentMethod || 'unknown',
-        adMatched: !!adId, utmSource, utmMedium, utmCampaign, utmContent, utmTerm,
-      });
       await supabaseAdmin.from('checkout_integrations').update({ last_webhook_at: new Date().toISOString() }).eq('id', integrationId);
       return { status: 200, body: { success: true, action: 'refunded', status } };
     }
@@ -203,21 +190,6 @@ export class CaktoProcessor {
         utmContent,
         utmTerm,
       });
-    }
-
-    const logData = {
-      amount,
-      customerName: customer.name || null,
-      customerEmail: customer.email || null,
-      productName: data.product?.name || data.offer?.name || null,
-      paymentMethod: data.paymentMethod || 'unknown',
-      adMatched: !!adId,
-      utmSource, utmMedium, utmCampaign, utmContent, utmTerm,
-    };
-    if (status === 'approved') {
-      this.discordLogger.logSale('cakto', logData);
-    } else {
-      this.discordLogger.logRefund('cakto', logData);
     }
 
     await supabaseAdmin

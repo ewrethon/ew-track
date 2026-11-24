@@ -22,7 +22,7 @@ Monetizze usa códigos numéricos (`codigo_status` ou `postback_evento`):
 Outros códigos (1, 5, 104, etc.) são respondidos com 200 + `ignored=true`.
 
 ## Mapeamento de campos
-| Sentinela `sales.<col>` | Monetizze JSON |
+| Painel de Tracking `sales.<col>` | Monetizze JSON |
 |---|---|
 | `external_id` | `monetizze_{venda.codigo}` (ou `codigo_venda`, ou `chave_unica`) |
 | `amount` | `venda.valor`; se `use_commission_value`, usa `venda.valorRecebido` |

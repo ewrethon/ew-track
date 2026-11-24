@@ -2,7 +2,7 @@
 
 ## 1. Proposito
 
-Guiar novos usuarios pelos passos essenciais de configuracao da plataforma Sentinela apos o cadastro: conectar conta do Facebook Ads, configurar webhook do checkout e verificar que tudo esta funcional. O fluxo e um wizard de 3 etapas que garante que o usuario tenha o minimo necessario para comecar a rastrear metricas.
+Guiar novos usuarios pelos passos essenciais de configuracao da plataforma Painel de Tracking apos o cadastro: conectar conta do Facebook Ads, configurar webhook do checkout e verificar que tudo esta funcional. O fluxo e um wizard de 3 etapas que garante que o usuario tenha o minimo necessario para comecar a rastrear metricas.
 
 ---
 
@@ -30,7 +30,7 @@ O usuario e redirecionado para `/onboarding` automaticamente apos registro bem-s
 
 **Etapa 2 - Configurar Checkout:**
 1. Select com opcoes: Hotmart, Kiwify, Kirvano
-2. Apos selecionar plataforma, exibe URL de webhook gerada: `https://api.sentinel.app/webhook/{plataforma}/abc123`
+2. Apos selecionar plataforma, exibe URL de webhook gerada: `https://painel.seudominio.com.br/api/webhook/{plataforma}/abc123`
 3. Botao de copiar URL para clipboard com feedback visual (icone muda para check por 2s)
 4. Toast de confirmacao "URL copiada! Cole essa URL nas configuracoes do seu checkout."
 5. Instrucao textual orientando a colar a URL na plataforma selecionada
@@ -40,7 +40,7 @@ O usuario e redirecionado para `/onboarding` automaticamente apos registro bem-s
 1. Exibe card do Facebook Ads com badge "Conectado"
 2. Exibe card do checkout selecionado com badge "Ativo"
 3. Mensagem de conclusao: "Tudo pronto! Agora voce pode acompanhar o ROI real das suas campanhas."
-4. Botao "Ir para Dashboard" remove `sentinel_needsOnboarding` do localStorage e navega para `/dashboard`
+4. Botao "Ir para Dashboard" remove `painel_needsOnboarding` do localStorage e navega para `/dashboard`
 
 **Navegacao geral do wizard:**
 - Barra de progresso no topo com 3 circulos numerados e linhas conectoras
@@ -67,7 +67,7 @@ O usuario e redirecionado para `/onboarding` automaticamente apos registro bem-s
 | 3  | Progresso controlado                     | Step 1 nao concluido                        | Botao "Proximo" desabilitado                             |
 | 4  | Selecao de checkout obrigatoria          | Step 2 sem plataforma selecionada           | Botao "Proximo" desabilitado                             |
 | 5  | Webhook URL gerada dinamicamente         | Plataforma selecionada                      | URL com nome da plataforma em lowercase                  |
-| 6  | Finalizacao remove flag de onboarding    | Usuario clica "Ir para Dashboard" no Step 3 | `localStorage.removeItem('sentinel_needsOnboarding')`    |
+| 6  | Finalizacao remove flag de onboarding    | Usuario clica "Ir para Dashboard" no Step 3 | `localStorage.removeItem('painel_needsOnboarding')`    |
 | 7  | Redirecionamento pos-onboarding          | Flag de onboarding removida                 | Navegacao para `/dashboard`                              |
 | 8  | Credenciais fixas de app no onboarding   | Salvamento de conexao no Step 1             | `app_id` e `app_secret` definidos como `onboarding_default` |
 
@@ -170,7 +170,7 @@ Estado derivado do hook:
 | Facebook Graph API  | REST       | Validacao do access token e ad account                 |
 | Supabase            | DB         | Persistencia das credenciais na tabela facebook_connections |
 | Backend NestJS      | REST API   | Endpoints de conexao via FacebookController            |
-| localStorage        | Browser    | Flag `sentinel_needsOnboarding` para controle de fluxo |
+| localStorage        | Browser    | Flag `painel_needsOnboarding` para controle de fluxo |
 
 ---
 

@@ -4753,7 +4753,7 @@ CREATE INDEX IF NOT EXISTS idx_financial_entries_workspace_month_type
 -- 1. Ingestion token on workspaces
 -- ============================================================
 
--- Shared secret the sGTM tag sends in X-Sentinela-Token. Generated on demand
+-- Shared secret the sGTM tag sends in X-Painel-Token. Generated on demand
 -- from the Integrations screen and shown in plaintext there, matching how
 -- checkout webhook tokens already work in this project.
 ALTER TABLE public.workspaces
@@ -6833,7 +6833,7 @@ CREATE TABLE IF NOT EXISTS public.tracking_events (
   visitor_id TEXT NOT NULL,
   -- pageview, checkout_click, page_exit, custom
   event_type TEXT NOT NULL,
-  -- Nome livre, para eventos custom (sentinel('track', 'video_play')).
+  -- Nome livre, para eventos custom (painel('track', 'video_play')).
   event_name TEXT,
   url TEXT,
   metadata JSONB,

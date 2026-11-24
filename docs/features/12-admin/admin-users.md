@@ -8,7 +8,7 @@
 
 ## 1. Proposito
 
-A pagina de gerenciamento de usuarios permite aos administradores listar, buscar, filtrar, criar, editar, excluir e forcar sincronizacao de usuarios na plataforma Sentinela. E a principal ferramenta administrativa para gestao de contas, oferecendo visao completa de cada usuario com informacoes de plano, role, status do Facebook, contagem de campanhas, vendas e receita. Suporta paginacao server-side e filtros combinados por plano, role e status de conexao Facebook.
+A pagina de gerenciamento de usuarios permite aos administradores listar, buscar, filtrar, criar, editar, excluir e forcar sincronizacao de usuarios na plataforma Painel de Tracking. E a principal ferramenta administrativa para gestao de contas, oferecendo visao completa de cada usuario com informacoes de plano, role, status do Facebook, contagem de campanhas, vendas e receita. Suporta paginacao server-side e filtros combinados por plano, role e status de conexao Facebook.
 
 ---
 

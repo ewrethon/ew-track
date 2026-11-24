@@ -37,7 +37,7 @@ export class EmailService {
 
     const displayName = name || 'Usuario';
     const defaultPassword = 'acesso123';
-    const siteUrl = 'https://app.sentinelatracker.com.br';
+    const siteUrl = (this.config.get<string>('FRONTEND_URL') ?? 'http://localhost:5173').replace(/\/+$/, '');
 
     const htmlContent = `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -131,7 +131,9 @@ export class EmailService {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        from: 'Sentinela Tracker <noreply@contato.sentinelatracker.com.br>',
+        // Remetente de um domínio verificado no Resend. Sem EMAIL_FROM, usa o
+        // remetente de teste do Resend, que só entrega para o dono da conta.
+        from: this.config.get<string>('EMAIL_FROM') ?? 'Painel de Tracking <onboarding@resend.dev>',
         to: [email],
         subject: `Bem-vindo ao Painel de Tracking, ${displayName}!`,
         html: htmlContent,

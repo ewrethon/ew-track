@@ -5,7 +5,7 @@ import { ArrowLeft } from 'lucide-react';
 export default function Privacy() {
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto max-w-4xl px-4 py-12 animate-sentinel-in">
+      <div className="container mx-auto max-w-4xl px-4 py-12 animate-painel-in">
         <Link to="/">
           <Button variant="ghost" className="mb-6 text-muted-foreground/60 hover:text-foreground">
             <ArrowLeft className="mr-2 h-4 w-4" />
@@ -41,7 +41,7 @@ export default function Privacy() {
           <p>Mantemos seus dados enquanto sua conta estiver ativa. Após exclusão da conta, os dados são removidos em até 30 dias.</p>
           
           <h2 className="text-xl font-semibold text-foreground">8. Contato do DPO</h2>
-          <p>Para exercer seus direitos ou esclarecer dúvidas: privacidade@sentinel.app</p>
+          <p>Para exercer seus direitos ou esclarecer dúvidas: privacidade@seudominio.com.br</p>
         </div>
       </div>
     </div>

@@ -1,8 +1,8 @@
+import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { StripeWebhookService } from '../stripe-webhook.service';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { SubscriptionsService } from '../../subscriptions/subscriptions.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 
 describe('StripeWebhookService', () => {
   let service: StripeWebhookService;
@@ -28,7 +28,6 @@ describe('StripeWebhookService', () => {
         StripeWebhookService,
         { provide: SupabaseService, useValue: supabase },
         { provide: SubscriptionsService, useValue: { applyPlanChange: jest.fn() } },
-        { provide: DiscordLoggerService, useValue: { logApiError: jest.fn() } },
       ],
     }).compile();
 
@@ -110,7 +109,6 @@ describe('StripeWebhookService', () => {
           StripeWebhookService,
           { provide: SupabaseService, useValue: supabase },
           { provide: SubscriptionsService, useValue: { applyPlanChange } },
-          { provide: DiscordLoggerService, useValue: { logApiError: jest.fn() } },
         ],
       }).compile();
 
@@ -207,7 +205,6 @@ describe('StripeWebhookService', () => {
           StripeWebhookService,
           { provide: SupabaseService, useValue: supabase },
           { provide: SubscriptionsService, useValue: { applyPlanChange } },
-          { provide: DiscordLoggerService, useValue: { logApiError: jest.fn() } },
         ],
       }).compile();
 
@@ -282,7 +279,6 @@ describe('StripeWebhookService', () => {
           StripeWebhookService,
           { provide: SupabaseService, useValue: supabase },
           { provide: SubscriptionsService, useValue: { applyPlanChange } },
-          { provide: DiscordLoggerService, useValue: { logApiError: jest.fn() } },
         ],
       }).compile();
 
@@ -404,7 +400,6 @@ describe('StripeWebhookService', () => {
   // no call to SubscriptionsService, just a log line.
   it('checkout.session.completed only logs, no side effects', async () => {
     const applyPlanChange = jest.fn();
-    const logApiError = jest.fn();
     const supabase = {
       getClient: () => ({
         from: (t: string) => {
@@ -419,7 +414,6 @@ describe('StripeWebhookService', () => {
         StripeWebhookService,
         { provide: SupabaseService, useValue: supabase },
         { provide: SubscriptionsService, useValue: { applyPlanChange } },
-        { provide: DiscordLoggerService, useValue: { logApiError } },
       ],
     }).compile();
     const svc = module.get(StripeWebhookService);
@@ -431,7 +425,6 @@ describe('StripeWebhookService', () => {
     await svc.handle(event);
 
     expect(applyPlanChange).not.toHaveBeenCalled();
-    expect(logApiError).not.toHaveBeenCalled();
   });
 
   // Scenario 58: subscription.updated with a base price id that isn't in
@@ -462,7 +455,6 @@ describe('StripeWebhookService', () => {
         StripeWebhookService,
         { provide: SupabaseService, useValue: supabase },
         { provide: SubscriptionsService, useValue: { applyPlanChange } },
-        { provide: DiscordLoggerService, useValue: { logApiError: jest.fn() } },
       ],
     }).compile();
     const svc = module.get(StripeWebhookService);
@@ -486,7 +478,6 @@ describe('StripeWebhookService', () => {
   // Scenario 61: event type outside the supported set — logs and returns.
   it('unhandled event type is logged without errors', async () => {
     const applyPlanChange = jest.fn();
-    const logApiError = jest.fn();
     const supabase = {
       getClient: () => ({
         from: (t: string) => {
@@ -501,7 +492,6 @@ describe('StripeWebhookService', () => {
         StripeWebhookService,
         { provide: SupabaseService, useValue: supabase },
         { provide: SubscriptionsService, useValue: { applyPlanChange } },
-        { provide: DiscordLoggerService, useValue: { logApiError } },
       ],
     }).compile();
     const svc = module.get(StripeWebhookService);
@@ -513,7 +503,6 @@ describe('StripeWebhookService', () => {
 
     await expect(svc.handle(event)).resolves.toBeUndefined();
     expect(applyPlanChange).not.toHaveBeenCalled();
-    expect(logApiError).not.toHaveBeenCalled();
   });
 
   // Scenario 62: subscription.updated for a Stripe customer we don't know —
@@ -537,7 +526,6 @@ describe('StripeWebhookService', () => {
         StripeWebhookService,
         { provide: SupabaseService, useValue: supabase },
         { provide: SubscriptionsService, useValue: { applyPlanChange } },
-        { provide: DiscordLoggerService, useValue: { logApiError: jest.fn() } },
       ],
     }).compile();
     const svc = module.get(StripeWebhookService);
@@ -558,10 +546,10 @@ describe('StripeWebhookService', () => {
     expect(applyPlanChange).not.toHaveBeenCalled();
   });
 
-  // ─── Task 15: invoice.payment_failed logs to Discord ──────────────
+  // ─── Task 15: invoice.payment_failed is logged ──────────────
 
-  it('logs payment_failed event to Discord', async () => {
-    const logApiError = jest.fn();
+  it('logs payment_failed event', async () => {
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const supabase = {
       getClient: () => ({
         from: (t: string) => {
@@ -576,7 +564,6 @@ describe('StripeWebhookService', () => {
         StripeWebhookService,
         { provide: SupabaseService, useValue: supabase },
         { provide: SubscriptionsService, useValue: { applyPlanChange: jest.fn() } },
-        { provide: DiscordLoggerService, useValue: { logApiError } },
       ],
     }).compile();
 
@@ -598,9 +585,7 @@ describe('StripeWebhookService', () => {
 
     await svc.handle(event);
 
-    expect(logApiError).toHaveBeenCalledWith(expect.objectContaining({
-      endpoint: 'stripe_payment_failed',
-      error: expect.stringContaining('attempt 2'),
-    }));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('in_123'));
+    warn.mockRestore();
   });
 });

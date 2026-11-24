@@ -525,7 +525,7 @@ async function scenario10_triggerIdempotencyAndNoGhostRows() {
 
 async function run() {
   console.log(`${BOLD}\n\u2554${'\u2550'.repeat(66)}\u2557`);
-  console.log(`\u2551   Sentinela \u00d7 Signup — Comprehensive Smoke Test (live backend)   \u2551`);
+  console.log(`\u2551   Painel de Tracking \u00d7 Signup — Comprehensive Smoke Test (live backend)   \u2551`);
   console.log(`\u255a${'\u2550'.repeat(66)}\u255d${RESET}`);
 
   try {

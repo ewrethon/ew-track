@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { WebhooksService } from '../webhooks.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 import { SalesService } from '../../sales/sales.service';
 
 const APPROVED_ORDER_STATUSES = new Set(['paid', 'billed']);
@@ -21,7 +20,6 @@ export class PaytProcessor {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly webhooksService: WebhooksService,
-    private readonly discordLogger: DiscordLoggerService,
     private readonly salesService: SalesService,
   ) {}
 
@@ -37,7 +35,6 @@ export class PaytProcessor {
     );
 
     if (payload.test === true) {
-      this.discordLogger.logTestIgnored('payt');
       return {
         status: 200,
         body: {
@@ -95,12 +92,6 @@ export class PaytProcessor {
       .single();
 
     if (integrationError || !integration) {
-      this.discordLogger.logError('payt', {
-        errorType: 'token_invalid',
-        message: 'Token não corresponde a nenhuma integração ativa',
-        suggestion: 'Verificar com o usuário se o token está correto',
-        tokenPartial: authToken ? authToken.slice(-4) : null,
-      });
       return {
         status: 401,
         body: { error: 'Invalid token or integration not found' },
@@ -224,12 +215,6 @@ export class PaytProcessor {
         }
       }
 
-      this.discordLogger.logRefund('payt', {
-        amount, customerName: customer.name || null,
-        customerEmail: customer.fake_email ? null : customer.email || null,
-        productName: product.name || null, paymentMethod: transaction.payment_method || 'unknown',
-        adMatched: !!adId, utmSource, utmMedium, utmCampaign, utmContent, utmTerm,
-      });
       await supabaseAdmin.from('checkout_integrations').update({ last_webhook_at: new Date().toISOString() }).eq('id', integrationId);
       return { status: 200, body: { success: true, action: 'refunded', status } };
     }
@@ -244,21 +229,6 @@ export class PaytProcessor {
         utmContent,
         utmTerm,
       });
-    }
-
-    const logData = {
-      amount,
-      customerName: customer.name || null,
-      customerEmail: customer.fake_email ? null : customer.email || null,
-      productName: product.name || null,
-      paymentMethod: transaction.payment_method || 'unknown',
-      adMatched: !!adId,
-      utmSource, utmMedium, utmCampaign, utmContent, utmTerm,
-    };
-    if (status === 'approved') {
-      this.discordLogger.logSale('payt', logData);
-    } else {
-      this.discordLogger.logRefund('payt', logData);
     }
 
     await supabaseAdmin

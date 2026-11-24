@@ -555,7 +555,7 @@ CREATE POLICY "Admins can manage all workspaces" ON public.workspaces
 
 - [ ] **Step 2: Verify the migration file is syntactically valid**
 
-Run: `cd /Users/matheusvalois/Documents/GitHub/remix-of-sentinel && grep -c "CREATE POLICY" supabase/migrations/20260330150000_rls_performance_hardening.sql`
+Run: `grep -c "CREATE POLICY" supabase/migrations/20260330150000_rls_performance_hardening.sql`
 Expected: 56 CREATE POLICY statements (down from 70+ originals due to redundancy removal)
 
 - [ ] **Step 3: Commit**

@@ -1065,7 +1065,7 @@ export class LiveMetricsService {
     until: string,
   ) {
     // A broken or revoked Facebook connection (common when a user unlinks the
-    // Sentinela app from their Meta account) must not kill the caller's whole
+    // app from their Meta account) must not kill the caller's whole
     // response — e.g. the dashboard's sales/revenue cards are independent of
     // ad spend and should keep rendering. allSettled absorbs per-connection
     // failures; we log and skip the broken ones.

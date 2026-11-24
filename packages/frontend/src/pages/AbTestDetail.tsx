@@ -84,7 +84,7 @@ export default function AbTestDetail() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 animate-sentinel-in">
+      <div className="space-y-6 animate-painel-in">
         <div className="space-y-3">
           <Link to="/ab-tests" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-4 w-4" />

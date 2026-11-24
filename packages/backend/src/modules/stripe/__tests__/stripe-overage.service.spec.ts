@@ -16,7 +16,7 @@ describe('StripeOverageService', () => {
       price_cents: 14,
       subscription: {
         stripe_customer_id: 'cus_abc',
-        plan: { stripe_meter_event_name: 'sentinela_approved_sales_pro' },
+        plan: { stripe_meter_event_name: 'approved_sales_pro' },
       },
     } : overrideCtx;
 
@@ -70,7 +70,7 @@ describe('StripeOverageService', () => {
     await service.sendMeterEvent({ overageId: 'overage-1' });
 
     expect(meterCreateMock).toHaveBeenCalledWith(expect.objectContaining({
-      event_name: 'sentinela_approved_sales_pro',
+      event_name: 'approved_sales_pro',
       identifier: 'overage-1',
       payload: expect.objectContaining({
         value: '1',
@@ -179,7 +179,7 @@ describe('StripeOverageService', () => {
             price_cents: 14,
             subscription: {
               stripe_customer_id: null,
-              plan: { stripe_meter_event_name: 'sentinela_approved_sales_pro' },
+              plan: { stripe_meter_event_name: 'approved_sales_pro' },
             },
           }),
         },

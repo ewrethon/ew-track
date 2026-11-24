@@ -1,13 +1,13 @@
+import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { StripeOverageReconciliationCron } from '../stripe-overage-reconciliation.cron';
 import { StripeOverageService } from '../stripe-overage.service';
 import { SupabaseService } from '../../../shared/services/supabase.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 
 describe('StripeOverageReconciliationCron', () => {
   let cron: StripeOverageReconciliationCron;
   let sendMeterEvent: jest.Mock;
-  let logApiError: jest.Mock;
+  let warn: jest.SpyInstance;
   let capturedQuery: {
     isCol?: string;
     isVal?: any;
@@ -17,6 +17,8 @@ describe('StripeOverageReconciliationCron', () => {
   };
   let pendingRowsProvider: () => any[];
 
+  afterEach(() => jest.restoreAllMocks());
+
   beforeEach(() => {
     capturedQuery = {};
     pendingRowsProvider = () => [];
@@ -24,7 +26,7 @@ describe('StripeOverageReconciliationCron', () => {
 
   async function buildCron() {
     sendMeterEvent = jest.fn().mockResolvedValue(undefined);
-    logApiError = jest.fn();
+    warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
 
     const supabase = {
       getClient: () => ({
@@ -46,7 +48,6 @@ describe('StripeOverageReconciliationCron', () => {
         StripeOverageReconciliationCron,
         { provide: StripeOverageService, useValue: { sendMeterEvent } },
         { provide: SupabaseService, useValue: supabase },
-        { provide: DiscordLoggerService, useValue: { logApiError } },
       ],
     }).compile();
 
@@ -83,26 +84,23 @@ describe('StripeOverageReconciliationCron', () => {
     expect(sendMeterEvent).toHaveBeenCalledTimes(3);
   });
 
-  // Scenario 67 — part 3: count > 100 triggers Discord notification.
-  it('notifies Discord when count > 100', async () => {
+  // Scenario 67 — part 3: count > 100 logs a warning.
+  it('warns when count > 100', async () => {
     pendingRowsProvider = () => Array.from({ length: 101 }, (_, i) => ({ id: `overage-${i}` }));
     await buildCron();
 
     await cron.retryPendingMeterEvents();
 
-    expect(logApiError).toHaveBeenCalledWith(expect.objectContaining({
-      endpoint: 'overage-reconciliation',
-      error: expect.stringContaining('101'),
-    }));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('101'));
   });
 
-  // Scenario 67 — part 4: count <= 100 does NOT notify Discord.
-  it('does not notify Discord when count <= 100', async () => {
+  // Scenario 67 — part 4: count <= 100 does NOT warn.
+  it('does not warn when count <= 100', async () => {
     pendingRowsProvider = () => Array.from({ length: 100 }, (_, i) => ({ id: `overage-${i}` }));
     await buildCron();
 
     await cron.retryPendingMeterEvents();
-    expect(logApiError).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
   });
 
   // Scenario 68: query filters created_at < 1h ago (ignores hot-path rows).

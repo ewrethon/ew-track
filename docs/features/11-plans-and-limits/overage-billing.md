@@ -155,7 +155,7 @@ this.stripeOverage
 
 ### Reconciliation
 
-`StripeOverageReconciliationCron` roda a cada 6h, busca overages com `reported_to_stripe_at IS NULL` e `created_at < now() - 1h`, retenta. Alerta Discord via `DiscordLoggerService.logApiError` se mais de 100 pendentes.
+`StripeOverageReconciliationCron` roda a cada 6h, busca overages com `reported_to_stripe_at IS NULL` e `created_at < now() - 1h`, retenta. Loga um aviso (`logger.warn`) se mais de 100 pendentes.
 
 **`PlanLimitsService.getOverageTotals(userId, period)`** — agrupa linhas de `usage_overage` por periodo e retorna `{ count, totalCents }` para o `UsageSnapshot`.
 
@@ -185,7 +185,7 @@ this.stripeOverage
 | `SalesService` | Service | Insere linha em `usage_overage` quando `decision.overage = true` |
 | `subscriptions` | Tabela | Fornece `subscription_id`, `period_start`, `period_end` para cada linha |
 | `StripeOverageService` | Service (fire-and-forget) | Chamado por `SalesService` apos cada overage inserido; envia meter event ao Stripe e marca `reported_to_stripe_at` |
-| `StripeOverageReconciliationCron` | Cron (6h) | Retenta overages com `reported_to_stripe_at IS NULL` mais antigos que 1h; alerta Discord se >100 pendentes |
+| `StripeOverageReconciliationCron` | Cron (6h) | Retenta overages com `reported_to_stripe_at IS NULL` mais antigos que 1h; loga aviso se >100 pendentes |
 
 ---
 

@@ -4,7 +4,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Sentinela — Theme tokens (light default, .dark overrides) */
+/* Painel de Tracking — Theme tokens (light default, .dark overrides) */
 
 @layer base {
   :root {
@@ -208,22 +208,22 @@
   }
 
   /* Fade in with motion blur animation */
-  .animate-sentinel-in {
-    animation: sentinelFadeIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  .animate-painel-in {
+    animation: painelFadeIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
   }
 
-  .animate-sentinel-in-delay-1 {
-    animation: sentinelFadeIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+  .animate-painel-in-delay-1 {
+    animation: painelFadeIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
     opacity: 0;
   }
 
-  .animate-sentinel-in-delay-2 {
-    animation: sentinelFadeIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
+  .animate-painel-in-delay-2 {
+    animation: painelFadeIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.2s forwards;
     opacity: 0;
   }
 
-  .animate-sentinel-in-delay-3 {
-    animation: sentinelFadeIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
+  .animate-painel-in-delay-3 {
+    animation: painelFadeIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
     opacity: 0;
   }
 
@@ -247,7 +247,7 @@
   }
 }
 
-@keyframes sentinelFadeIn {
+@keyframes painelFadeIn {
   0% {
     opacity: 0;
     transform: translateY(6px);
@@ -258,7 +258,7 @@
   }
 }
 
-@keyframes sentinelSlideIn {
+@keyframes painelSlideIn {
   0% {
     opacity: 0;
     transform: translateX(-6px);

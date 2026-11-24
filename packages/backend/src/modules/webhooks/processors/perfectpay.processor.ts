@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { WebhooksService } from '../webhooks.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 import {
   getExchangeRate,
   convertToBRL,
@@ -19,7 +18,6 @@ export class PerfectPayProcessor {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly webhooksService: WebhooksService,
-    private readonly discordLogger: DiscordLoggerService,
     private readonly salesService: SalesService,
   ) {}
 
@@ -68,12 +66,6 @@ export class PerfectPayProcessor {
       .single();
 
     if (integrationError || !integration) {
-      this.discordLogger.logError('perfectpay', {
-        errorType: 'token_invalid',
-        message: 'Token não corresponde a nenhuma integração ativa',
-        suggestion: 'Verificar com o usuário se o token está correto',
-        tokenPartial: authToken ? authToken.slice(-4) : null,
-      });
       return {
         status: 401,
         body: { error: 'Invalid token or integration not found' },
@@ -226,16 +218,6 @@ export class PerfectPayProcessor {
         }
       }
 
-      this.discordLogger.logRefund('perfectpay', {
-        amount: finalAmount,
-        customerName: customer.full_name || null,
-        customerEmail: customer.email || null,
-        productName: payload.product?.name || null,
-        paymentMethod: this.mapPaymentMethod(payload.payment_type_enum, payload.payment_method_enum),
-        adMatched: !!adId,
-        utmSource, utmMedium, utmCampaign, utmContent, utmTerm,
-      });
-
       await supabaseAdmin.from('checkout_integrations').update({ last_webhook_at: new Date().toISOString() }).eq('id', integrationId);
       return { status: 200, body: { success: true, action: 'refunded', status } };
     }
@@ -250,21 +232,6 @@ export class PerfectPayProcessor {
         utmContent,
         utmTerm,
       });
-    }
-
-    const logData = {
-      amount: finalAmount,
-      customerName: customer.full_name || null,
-      customerEmail: customer.email || null,
-      productName: payload.product?.name || null,
-      paymentMethod: this.mapPaymentMethod(payload.payment_type_enum, payload.payment_method_enum),
-      adMatched: !!adId,
-      utmSource, utmMedium, utmCampaign, utmContent, utmTerm,
-    };
-    if (status === 'approved') {
-      this.discordLogger.logSale('perfectpay', logData);
-    } else {
-      this.discordLogger.logRefund('perfectpay', logData);
     }
 
     await supabaseAdmin

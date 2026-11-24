@@ -38,7 +38,7 @@ A medicao usa o indexador do rastreio (ver [Rastreio de Visitantes](../18-visito
 | Modo | Como funciona |
 |---|---|
 | `redirect` (paginas diferentes) | Cada variante e uma URL no mesmo dominio. Quem abre qualquer pagina do teste e sorteado; se a variante e outra pagina, vai para ela com `location.replace`, antes do pageview, levando a query string da chegada (UTMs, fbclid) |
-| `elements` (blocos na mesma pagina) | Blocos marcados com `data-stl-ab="A"`, `data-stl-ab="B"`... O snippet esconde os de outras variantes e tira o `hidden` dos da sorteada. As desafiantes comecam com `hidden`: sem o script (bloqueador, Do Not Track), o visitante ve o original. `sentinel('ab', fn)` entrega `{ id do teste: letra }` para mudancas feitas por script |
+| `elements` (blocos na mesma pagina) | Blocos marcados com `data-stl-ab="A"`, `data-stl-ab="B"`... O snippet esconde os de outras variantes e tira o `hidden` dos da sorteada. As desafiantes comecam com `hidden`: sem o script (bloqueador, Do Not Track), o visitante ve o original. `painel('ab', fn)` entrega `{ id do teste: letra }` para mudancas feitas por script |
 
 ## 3. Regras de Negocio
 
@@ -119,7 +119,7 @@ Indices novos de leitura: `sales (workspace_id, visitor_id)` e `tracking_session
 ## 8. Checklist de Testes
 
 Automatizados:
-- `tracking/__tests__/tracker-script.spec.ts` — o `tracker.js` real em jsdom: modo elements (estilo, `hidden`, classe), modo redirect (vai antes do pageview, guarda referrer, entrada direta em B), sem cookie nao sorteia, DNT, `sentinel('ab')`, sorteio fixo e dividido pelo peso, tamanho do script, formato torto fora
+- `tracking/__tests__/tracker-script.spec.ts` — o `tracker.js` real em jsdom: modo elements (estilo, `hidden`, classe), modo redirect (vai antes do pageview, guarda referrer, entrada direta em B), sem cookie nao sorteia, DNT, `painel('ab')`, sorteio fixo e dividido pelo peso, tamanho do script, formato torto fora
 - `tracking/__tests__/collect-payload.spec.ts` e `tracking.http.spec.ts` — campo `ab` no `/collect`, falha do sorteio nao derruba a visita, script sem o bloco quando nao ha como ler os testes
 - `ab-tests/__tests__/ab-stats.spec.ts`, `ab-url.spec.ts`, `ab-tests.service.spec.ts` — estatistica, chave de pagina, validacao, transicoes, conflito, cache, veredito, Bonferroni
 - `frontend/src/components/ab-tests/__tests__/AbTests.test.tsx` — resultado, guia e formulario

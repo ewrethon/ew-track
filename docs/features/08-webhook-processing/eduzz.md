@@ -23,7 +23,7 @@ O processor valida primeiro se o token recebido bate diretamente com `webhook_se
 Webhooks de teste (`event=ping`, `test=true`, ou `producer.originSecret === 'originsecrettest'`) são respondidos com 200 + `ignored=true`.
 
 ## Mapeamento de campos
-| Sentinela `sales.<col>` | Eduzz JSON |
+| Painel de Tracking `sales.<col>` | Eduzz JSON |
 |---|---|
 | `external_id` | `eduzz_{data.id}` |
 | `amount` | `data.paid.value` ou `data.price.value` |

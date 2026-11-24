@@ -28,7 +28,7 @@
  *   - pageview quando o DOM carrega; checkout_click (InitiateCheckout) quando a
  *     página vai para o checkout: link, formulário, window.open, botão com a
  *     URL no onclick/data-href, redirecionamento por script (Navigation API,
- *     que também troca o destino pelo decorado) ou sentinel('checkout', url).
+ *     que também troca o destino pelo decorado) ou painel('checkout', url).
  *     Os dois com event_id, que o servidor usa na CAPI.
  *   - Com PIXEL configurado, o próprio snippet carrega o pixel do Meta e
  *     dispara PageView e InitiateCheckout no navegador com o mesmo event_id
@@ -49,8 +49,8 @@
  *     venda chega à variante pelo indexador: venda → sessão → visitante.
  *     Sem cookie gravável não há sorteio: sem _stl_vid estável o visitante
  *     trocaria de variante a cada página.
- *   - sentinel('ab', fn) entrega { id do teste: letra } da página.
- *   - sentinel('track', 'nome', {props}) para eventos manuais.
+ *   - painel('ab', fn) entrega { id do teste: letra } da página.
+ *   - painel('track', 'nome', {props}) para eventos manuais.
  *   - Do Not Track ligado: não faz nada.
  */
 
@@ -58,9 +58,9 @@ const SOURCE = `(function (w, d) {
   'use strict';
   var TID = __TID__, ENDPOINT = __ENDPOINT__, PARAM = __PARAM__, PIXEL = __PIXEL__, XCOD_UTM = __XCOD_UTM__;
   var n = w.navigator || {};
-  var pending = (w.sentinel && w.sentinel.q) || [];
+  var pending = (w.painel && w.painel.q) || [];
   if (n.doNotTrack == '1' || n.doNotTrack == 'yes' || w.doNotTrack == '1' || n.msDoNotTrack == '1') {
-    w.sentinel = function () {};
+    w.painel = function () {};
     return;
   }
   if (w.__stlLoaded) return;
@@ -345,7 +345,7 @@ const SOURCE = `(function (w, d) {
     decorateTimer = null;
     var links = d.getElementsByTagName('a'), i;
     for (i = 0; i < links.length; i++) {
-      if (isCheckout(links[i], links[i].hasAttribute && links[i].hasAttribute('data-sentinel-checkout'))) decorate(links[i]);
+      if (isCheckout(links[i], links[i].hasAttribute && links[i].hasAttribute('data-painel-checkout'))) decorate(links[i]);
     }
   }
 
@@ -360,7 +360,7 @@ const SOURCE = `(function (w, d) {
       v = el.getAttribute(URL_ATTRS[i]);
       urls = v && v.match(URL_IN_TEXT);
       for (j = 0; urls && j < urls.length; j++) {
-        if (!isCheckout(linkFor(urls[j]), el.hasAttribute('data-sentinel-checkout'))) continue;
+        if (!isCheckout(linkFor(urls[j]), el.hasAttribute('data-painel-checkout'))) continue;
         found = found || urls[j];
         v = v.split(urls[j]).join(decorateUrl(urls[j]));
         el.setAttribute(URL_ATTRS[i], v);
@@ -372,7 +372,7 @@ const SOURCE = `(function (w, d) {
   function onClick(ev) {
     var a = ev.target, el = ev.target, url;
     while (a && a.nodeName !== 'A') a = a.parentNode;
-    if (isCheckout(a, a && a.hasAttribute && a.hasAttribute('data-sentinel-checkout'))) {
+    if (isCheckout(a, a && a.hasAttribute && a.hasAttribute('data-painel-checkout'))) {
       touchSession();
       decorate(a);
       checkout(a.href);
@@ -397,7 +397,7 @@ const SOURCE = `(function (w, d) {
     var f = ev.target, action, input;
     if (!f || f.nodeName !== 'FORM') return;
     action = linkFor(f.getAttribute('action') || location.href);
-    if (!isCheckout(action, f.hasAttribute('data-sentinel-checkout'))) return;
+    if (!isCheckout(action, f.hasAttribute('data-painel-checkout'))) return;
     touchSession();
     input = f.querySelector ? f.querySelector('input[name="' + PARAM + '"]') : null;
     if (!input) {
@@ -487,7 +487,7 @@ const SOURCE = `(function (w, d) {
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', pageview);
   else pageview();
 
-  w.sentinel = api;
+  w.painel = api;
   for (var q = 0; q < pending.length; q++) api.apply(null, pending[q]);
 })(window, document);
 `;
@@ -689,7 +689,7 @@ export function buildTrackerScript(
     .replace('__AB_BLOCK__', () => ab);
 }
 
-/** Resposta para área desconhecida: define sentinel() e não faz nada. */
+/** Resposta para área desconhecida: define painel() e não faz nada. */
 export const NOOP_TRACKER_SCRIPT =
-  '/* Sentinela: area desconhecida, rastreio desligado */\n' +
-  'window.sentinel=function(){};\n';
+  '/* Painel de Tracking: area desconhecida, rastreio desligado */\n' +
+  'window.painel=function(){};\n';

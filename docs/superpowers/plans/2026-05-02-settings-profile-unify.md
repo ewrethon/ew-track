@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Unificar abas Perfil + Segurança em uma única ficha read-only com edição inline por campo, permitindo trocar nome / e-mail / CPF↔CNPJ / senha; sincronizar mudanças com Stripe e Supabase Auth; logar tudo no Discord.
+**Goal:** Unificar abas Perfil + Segurança em uma única ficha read-only com edição inline por campo, permitindo trocar nome / e-mail / CPF↔CNPJ / senha; sincronizar mudanças com Stripe e Supabase Auth.
 
-**Architecture:** Novo módulo NestJS `account` com 4 PATCH endpoints `/me/*` consumindo `SupabaseService` + `StripeService` + `DiscordLoggerService`. Frontend reorganiza `Settings.tsx` para usar um novo `ProfileCard` composto de `EditableRow`s. Trigger SQL garante sync `auth.users.email` → `profiles.email`.
+**Architecture:** Novo módulo NestJS `account` com 4 PATCH endpoints `/me/*` consumindo `SupabaseService` + `StripeService`. Frontend reorganiza `Settings.tsx` para usar um novo `ProfileCard` composto de `EditableRow`s. Trigger SQL garante sync `auth.users.email` → `profiles.email`.
 
 **Tech Stack:** NestJS 10 + Fastify, Supabase JS (auth + DB), Stripe Node SDK, React 18, TanStack Query, shadcn/ui (AlertDialog), Tailwind, class-validator.
 
@@ -25,10 +25,6 @@
 - `packages/backend/src/modules/account/__tests__/account.service.spec.ts`
 
 **Backend (modify):**
-- `packages/backend/src/config/discord-webhooks.config.ts` (add `accountChanges`)
-- `packages/backend/src/config/discord-webhooks.config.example.ts` (add `accountChanges`)
-- `packages/backend/src/shared/services/discord-logger.service.ts` (2 new methods)
-- `packages/backend/src/shared/services/__tests__/discord-logger.service.spec.ts` (tests)
 - `packages/backend/src/app.module.ts` (register AccountModule)
 
 **Database (create):**
@@ -54,288 +50,10 @@
 **Docs (modify):**
 - `docs/features/10-settings/settings.md`
 - `SQL_DATABASE.md`
-- `docs/features/13-discord-logs/` (add `accountChanges` channel info)
 
 ---
 
-## Phase 1 — Foundation: Discord channel + DB trigger
-
-### Task 1: Add `accountChanges` channel to Discord config
-
-**Files:**
-- Modify: `packages/backend/src/config/discord-webhooks.config.ts`
-- Modify: `packages/backend/src/config/discord-webhooks.config.example.ts`
-
-- [ ] **Step 1: Add real URL to live config**
-
-Add at the end of the `DISCORD_WEBHOOKS` object in `packages/backend/src/config/discord-webhooks.config.ts`, after the `executions` entry:
-
-```ts
-  // ── Account / Profile changes ─────────────────────────────────────
-  accountChanges:
-    'https://discord.com/api/webhooks/1500261344463814676/MqUt8QuelEgVVFLdxiJyRC9p0klig7vZ7LoavRrdxQnsYe76r_jClF4DZ14OY-2DhR_e',
-```
-
-- [ ] **Step 2: Add placeholder to example config**
-
-Add at the end of the `DISCORD_WEBHOOKS` object in `packages/backend/src/config/discord-webhooks.config.example.ts`, after `dataIntegrity`:
-
-```ts
-
-  // ── Account / Profile changes ─────────────────────────────────────
-  accountChanges: '',
-```
-
-- [ ] **Step 3: Verify type compiles**
-
-Run: `cd packages/backend && npx tsc --noEmit`
-Expected: no errors. The `DiscordChannel` type now includes `'accountChanges'`.
-
-- [ ] **Step 4: Commit**
-
-```bash
-git add packages/backend/src/config/discord-webhooks.config.ts \
-        packages/backend/src/config/discord-webhooks.config.example.ts
-git commit -m "feat(discord): add accountChanges webhook channel"
-```
-
----
-
-### Task 2: Add `logAccountChangeSuccess` and `logAccountChangeError` to DiscordLoggerService (TDD)
-
-**Files:**
-- Modify: `packages/backend/src/shared/services/discord-logger.service.ts`
-- Modify: `packages/backend/src/shared/services/__tests__/discord-logger.service.spec.ts`
-
-- [ ] **Step 1: Write failing test for `logAccountChangeSuccess`**
-
-Append to `packages/backend/src/shared/services/__tests__/discord-logger.service.spec.ts` (before the closing `});` of the outer `describe`):
-
-```ts
-  describe('logAccountChangeSuccess', () => {
-    it('emits a green embed with before/after for tax_id changes', async () => {
-      service.logAccountChangeSuccess({
-        userId: 'user-1',
-        userEmail: 'mozo1926@gmail.com',
-        field: 'tax_id',
-        before: 'CPF · 529.982.247-25',
-        after: 'CNPJ · 12.345.678/0001-90',
-        stripeSynced: true,
-      });
-
-      await flushQueue(service);
-
-      expect(mockFetch).toHaveBeenCalledTimes(1);
-      const body = JSON.parse(mockFetch.mock.calls[0][1].body);
-      const embed = body.embeds[0];
-      expect(embed.color).toBe(0x00cc66);
-      expect(embed.title).toContain('Conta alterada');
-      const fieldNames = embed.fields.map((f: any) => f.name);
-      const fieldValues = embed.fields.map((f: any) => f.value);
-      expect(fieldNames.some((n: string) => n.includes('Usuário'))).toBe(true);
-      expect(fieldValues).toContain('mozo1926@gmail.com');
-      expect(fieldValues).toContain('CPF · 529.982.247-25');
-      expect(fieldValues).toContain('CNPJ · 12.345.678/0001-90');
-      expect(fieldValues.some((v: string) => v.includes('sincronizado'))).toBe(true);
-    });
-
-    it('omits before/after for password changes', async () => {
-      service.logAccountChangeSuccess({
-        userId: 'user-2',
-        userEmail: 'a@b.com',
-        field: 'password',
-      });
-      await flushQueue(service);
-      const body = JSON.parse(mockFetch.mock.calls[0][1].body);
-      const embed = body.embeds[0];
-      const fieldNames = embed.fields.map((f: any) => f.name);
-      expect(fieldNames.some((n: string) => n.includes('De') || n.includes('Para'))).toBe(false);
-      const fieldValues = embed.fields.map((f: any) => f.value);
-      expect(fieldValues.some((v: string) => v === 'Senha alterada')).toBe(true);
-    });
-
-    it('marks stripe as pending when stripeSynced is false', async () => {
-      service.logAccountChangeSuccess({
-        userId: 'user-3',
-        userEmail: 'a@b.com',
-        field: 'email',
-        before: 'a@b.com',
-        after: 'c@d.com',
-        stripeSynced: false,
-      });
-      await flushQueue(service);
-      const body = JSON.parse(mockFetch.mock.calls[0][1].body);
-      const embed = body.embeds[0];
-      const fieldValues = embed.fields.map((f: any) => f.value);
-      expect(fieldValues.some((v: string) => v.includes('pendente'))).toBe(true);
-    });
-  });
-
-  describe('logAccountChangeError', () => {
-    it('emits a red embed with stage and reason', async () => {
-      service.logAccountChangeError({
-        userId: 'user-1',
-        userEmail: 'mozo1926@gmail.com',
-        field: 'email',
-        attempted: 'novo@email.com',
-        errorMessage: 'Supabase Admin: User already registered',
-        stage: 'auth',
-      });
-      await flushQueue(service);
-      const body = JSON.parse(mockFetch.mock.calls[0][1].body);
-      const embed = body.embeds[0];
-      expect(embed.color).toBe(0xff4444);
-      expect(embed.title).toContain('Falha ao alterar conta');
-      const fieldValues = embed.fields.map((f: any) => f.value);
-      expect(fieldValues).toContain('novo@email.com');
-      expect(fieldValues).toContain('auth');
-      expect(fieldValues).toContain('Supabase Admin: User already registered');
-    });
-
-    it('omits attempted value for password errors', async () => {
-      service.logAccountChangeError({
-        userId: 'user-2',
-        userEmail: 'a@b.com',
-        field: 'password',
-        attempted: 'should-not-appear',
-        errorMessage: 'Auth API failure',
-        stage: 'auth',
-      });
-      await flushQueue(service);
-      const body = JSON.parse(mockFetch.mock.calls[0][1].body);
-      const embed = body.embeds[0];
-      const fieldValues = embed.fields.map((f: any) => f.value);
-      expect(fieldValues).not.toContain('should-not-appear');
-      expect(fieldValues).toContain('Auth API failure');
-    });
-  });
-```
-
-- [ ] **Step 2: Run test, expect failures**
-
-Run: `cd packages/backend && npx jest discord-logger -t "logAccountChange"`
-Expected: 5 tests fail with `service.logAccountChangeSuccess is not a function` (or similar).
-
-- [ ] **Step 3: Add public DTOs and method bodies in `discord-logger.service.ts`**
-
-Insert these interfaces after the existing `RuleExecutionLogData` interface (around line 70 of `discord-logger.service.ts`):
-
-```ts
-export interface AccountChangeSuccessData {
-  userId: string;
-  userEmail: string;
-  field: 'name' | 'email' | 'tax_id' | 'password';
-  before?: string;
-  after?: string;
-  stripeSynced?: boolean;
-}
-
-export interface AccountChangeErrorData {
-  userId: string;
-  userEmail: string;
-  field: 'name' | 'email' | 'tax_id' | 'password';
-  attempted?: string;
-  errorMessage: string;
-  stage: 'validation' | 'auth' | 'profile' | 'stripe' | 'revoke_sessions';
-}
-```
-
-Insert these methods inside the `DiscordLoggerService` class, immediately after `logRuleExecution` (before `sendDailySummary`):
-
-```ts
-  // ═══════════════════════════════════════════════════════════════════
-  // Account / profile changes
-  // ═══════════════════════════════════════════════════════════════════
-
-  logAccountChangeSuccess(data: AccountChangeSuccessData): void {
-    const fieldLabel = this.accountFieldLabel(data.field);
-    const fields: Array<{ name: string; value: string; inline?: boolean }> = [
-      { name: '👤 Usuário', value: data.userEmail, inline: true },
-      { name: '🆔 ID', value: data.userId, inline: true },
-      { name: '🔧 Campo', value: fieldLabel, inline: true },
-    ];
-
-    if (data.field === 'password') {
-      fields.push({ name: 'Status', value: 'Senha alterada' });
-    } else {
-      if (data.before !== undefined) {
-        fields.push({ name: '↩️ De', value: data.before, inline: true });
-      }
-      if (data.after !== undefined) {
-        fields.push({ name: '↪️ Para', value: data.after, inline: true });
-      }
-    }
-
-    if (data.stripeSynced !== undefined) {
-      fields.push({
-        name: '☁️ Stripe',
-        value: data.stripeSynced ? '✅ sincronizado' : '⚠️ pendente',
-        inline: true,
-      });
-    }
-
-    const embed = {
-      title: '✏️ Conta alterada',
-      color: COLOR_GREEN,
-      fields,
-      timestamp: new Date().toISOString(),
-    };
-    this.send('accountChanges', { embeds: [embed] });
-  }
-
-  logAccountChangeError(data: AccountChangeErrorData): void {
-    const fieldLabel = this.accountFieldLabel(data.field);
-    const fields: Array<{ name: string; value: string; inline?: boolean }> = [
-      { name: '👤 Usuário', value: data.userEmail, inline: true },
-      { name: '🆔 ID', value: data.userId, inline: true },
-      { name: '🔧 Campo', value: fieldLabel, inline: true },
-    ];
-
-    if (data.field !== 'password' && data.attempted !== undefined) {
-      fields.push({ name: '🎯 Tentou', value: data.attempted });
-    }
-
-    fields.push({ name: '🪜 Etapa', value: data.stage, inline: true });
-    fields.push({ name: '📋 Motivo', value: data.errorMessage });
-
-    const embed = {
-      title: '❌ Falha ao alterar conta',
-      color: COLOR_RED,
-      fields,
-      timestamp: new Date().toISOString(),
-    };
-    this.send('accountChanges', { embeds: [embed] });
-  }
-
-  private accountFieldLabel(field: 'name' | 'email' | 'tax_id' | 'password'): string {
-    switch (field) {
-      case 'name': return 'Nome';
-      case 'email': return 'E-mail';
-      case 'tax_id': return 'Documento (CPF/CNPJ)';
-      case 'password': return 'Senha';
-    }
-  }
-```
-
-- [ ] **Step 4: Run tests, expect pass**
-
-Run: `cd packages/backend && npx jest discord-logger -t "logAccountChange"`
-Expected: all 5 tests pass.
-
-- [ ] **Step 5: Run full discord-logger suite to ensure nothing broke**
-
-Run: `cd packages/backend && npx jest discord-logger.service`
-Expected: all tests pass.
-
-- [ ] **Step 6: Commit**
-
-```bash
-git add packages/backend/src/shared/services/discord-logger.service.ts \
-        packages/backend/src/shared/services/__tests__/discord-logger.service.spec.ts
-git commit -m "feat(discord): logAccountChangeSuccess and logAccountChangeError"
-```
-
----
+## Phase 1 — Foundation: DB trigger
 
 ### Task 3: Migration — sync `profiles.email` from `auth.users.email`
 
@@ -499,7 +217,6 @@ export class UpdatePasswordDto {
 ```ts
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../shared/services/supabase.service';
-import { DiscordLoggerService } from '../../shared/services/discord-logger.service';
 import { StripeService } from '../stripe/stripe.service';
 
 @Injectable()
@@ -509,7 +226,6 @@ export class AccountService {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly stripe: StripeService,
-    private readonly discord: DiscordLoggerService,
   ) {}
 
   // Methods will be implemented in Tasks 5–8.
@@ -634,7 +350,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AccountService } from '../account.service';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { StripeService } from '../../stripe/stripe.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 
 describe('AccountService.updateProfile', () => {
   let service: AccountService;
@@ -661,50 +376,31 @@ describe('AccountService.updateProfile', () => {
       }),
     };
     const stripe = { getClient: () => ({}) };
-    const discord = {
-      logAccountChangeSuccess: logSuccess,
-      logAccountChangeError: logError,
-    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AccountService,
         { provide: SupabaseService, useValue: supabase },
         { provide: StripeService, useValue: stripe },
-        { provide: DiscordLoggerService, useValue: discord },
       ],
     }).compile();
     service = module.get(AccountService);
   });
 
-  it('updates the name and emits Discord success log with before/after', async () => {
+  it('updates the name', async () => {
     const result = await service.updateProfile('user-1', 'a@b.com', {
       name: 'New Name',
     });
 
     expect(result).toEqual({ name: 'New Name' });
     expect(updateFn).toHaveBeenCalled();
-    expect(logSuccess).toHaveBeenCalledWith({
-      userId: 'user-1',
-      userEmail: 'a@b.com',
-      field: 'name',
-      before: 'Old Name',
-      after: 'New Name',
-    });
   });
 
-  it('emits Discord error log on DB failure', async () => {
+  it('throws on DB failure', async () => {
     updateFn.mockResolvedValueOnce({ data: null, error: { message: 'DB down' } });
     await expect(
       service.updateProfile('user-1', 'a@b.com', { name: 'New' }),
     ).rejects.toThrow();
-    expect(logError).toHaveBeenCalledWith(
-      expect.objectContaining({
-        field: 'name',
-        stage: 'profile',
-        errorMessage: expect.stringContaining('DB down'),
-      }),
-    );
   });
 });
 ```
@@ -727,19 +423,13 @@ Replace the comment placeholder in `account.service.ts` with:
     const client = this.supabase.getClient();
     const newName = dto.name.trim();
 
-    // Read previous value for the Discord log
+    // Read previous value
     const { data: prev, error: readErr } = await client
       .from('profiles')
       .select('name')
       .eq('user_id', userId)
       .maybeSingle();
     if (readErr) {
-      this.discord.logAccountChangeError({
-        userId, userEmail, field: 'name',
-        attempted: newName,
-        errorMessage: readErr.message,
-        stage: 'profile',
-      });
       throw new Error(`Failed to read profile: ${readErr.message}`);
     }
     const prevName = prev?.name ?? '';
@@ -755,19 +445,9 @@ Replace the comment placeholder in `account.service.ts` with:
       .eq('user_id', userId);
 
     if (updateErr) {
-      this.discord.logAccountChangeError({
-        userId, userEmail, field: 'name',
-        attempted: newName,
-        errorMessage: updateErr.message,
-        stage: 'profile',
-      });
       throw new Error(`Failed to update profile: ${updateErr.message}`);
     }
 
-    this.discord.logAccountChangeSuccess({
-      userId, userEmail, field: 'name',
-      before: prevName, after: newName,
-    });
 
     return { name: newName };
   }
@@ -783,7 +463,7 @@ Expected: both tests pass.
 ```bash
 git add packages/backend/src/modules/account/account.service.ts \
         packages/backend/src/modules/account/__tests__/account.service.spec.ts
-git commit -m "feat(account): PATCH /me/profile updates name + Discord log"
+git commit -m "feat(account): PATCH /me/profile updates name"
 ```
 
 ---
@@ -816,14 +496,12 @@ describe('AccountService.updatePassword', () => {
       }),
     };
     const stripe = { getClient: () => ({}) };
-    const discord = { logAccountChangeSuccess: logSuccess, logAccountChangeError: logError };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AccountService,
         { provide: SupabaseService, useValue: supabase },
         { provide: StripeService, useValue: stripe },
-        { provide: DiscordLoggerService, useValue: discord },
       ],
     }).compile();
     service = module.get(AccountService);
@@ -832,23 +510,14 @@ describe('AccountService.updatePassword', () => {
   it('updates password via Supabase admin and logs success', async () => {
     const result = await service.updatePassword('user-1', 'a@b.com', { password: 'NewPass123!' });
     expect(adminUpdateUser).toHaveBeenCalledWith('user-1', { password: 'NewPass123!' });
-    expect(logSuccess).toHaveBeenCalledWith({
-      userId: 'user-1', userEmail: 'a@b.com', field: 'password',
-    });
     expect(result).toEqual({ ok: true });
   });
 
-  it('emits Discord error log on Auth failure', async () => {
+  it('throws on Auth failure', async () => {
     adminUpdateUser.mockResolvedValueOnce({ data: null, error: { message: 'Auth API failure' } });
     await expect(
       service.updatePassword('user-1', 'a@b.com', { password: 'NewPass123!' }),
     ).rejects.toThrow();
-    expect(logError).toHaveBeenCalledWith(
-      expect.objectContaining({
-        field: 'password', stage: 'auth',
-        errorMessage: expect.stringContaining('Auth API failure'),
-      }),
-    );
   });
 });
 ```
@@ -874,17 +543,9 @@ Append to `account.service.ts`, inside the class:
     });
 
     if (error) {
-      this.discord.logAccountChangeError({
-        userId, userEmail, field: 'password',
-        errorMessage: error.message,
-        stage: 'auth',
-      });
       throw new Error(`Failed to update password: ${error.message}`);
     }
 
-    this.discord.logAccountChangeSuccess({
-      userId, userEmail, field: 'password',
-    });
     return { ok: true };
   }
 ```
@@ -899,7 +560,7 @@ Expected: both tests pass.
 ```bash
 git add packages/backend/src/modules/account/account.service.ts \
         packages/backend/src/modules/account/__tests__/account.service.spec.ts
-git commit -m "feat(account): PATCH /me/password updates Supabase auth + Discord log"
+git commit -m "feat(account): PATCH /me/password updates Supabase auth"
 ```
 
 ---
@@ -972,14 +633,12 @@ describe('AccountService.updateTaxId', () => {
         },
       }),
     };
-    const discord = { logAccountChangeSuccess: logSuccess, logAccountChangeError: logError };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AccountService,
         { provide: SupabaseService, useValue: supabase },
         { provide: StripeService, useValue: stripe },
-        { provide: DiscordLoggerService, useValue: discord },
       ],
     }).compile();
     service = module.get(AccountService);
@@ -989,9 +648,6 @@ describe('AccountService.updateTaxId', () => {
     await expect(
       service.updateTaxId('u', 'a@b.com', { type: 'cpf', value: '111.111.111-11' }),
     ).rejects.toThrow(/CPF inválido/);
-    expect(logError).toHaveBeenCalledWith(
-      expect.objectContaining({ field: 'tax_id', stage: 'validation' }),
-    );
   });
 
   it('switches CPF→CNPJ in DB and replaces Stripe tax_id', async () => {
@@ -1010,11 +666,6 @@ describe('AccountService.updateTaxId', () => {
     expect(stripeCustomerUpdate).toHaveBeenCalledWith('cus_123', {
       metadata: expect.objectContaining({ cnpj: '12345678000190' }),
     });
-    expect(logSuccess).toHaveBeenCalledWith(
-      expect.objectContaining({
-        field: 'tax_id', stripeSynced: true,
-      }),
-    );
     expect(result).toEqual({ type: 'cnpj', value: '12345678000190', stripeSynced: true });
   });
 
@@ -1025,11 +676,6 @@ describe('AccountService.updateTaxId', () => {
       value: '12.345.678/0001-90',
     });
     expect(result.stripeSynced).toBe(false);
-    expect(logSuccess).toHaveBeenCalledWith(
-      expect.objectContaining({ field: 'tax_id', stripeSynced: false }),
-    );
-    // No separate error log — represented in success embed as ⚠️ pendente.
-    expect(logError).not.toHaveBeenCalled();
   });
 
   it('skips Stripe entirely when no stripe_customer_id', async () => {
@@ -1041,9 +687,6 @@ describe('AccountService.updateTaxId', () => {
     expect(stripeTaxIdsList).not.toHaveBeenCalled();
     expect(result.stripeSynced).toBe(false);
     // When there is no customer, log without stripeSynced field
-    expect(logSuccess).toHaveBeenCalledWith(
-      expect.objectContaining({ field: 'tax_id' }),
-    );
   });
 });
 ```
@@ -1074,12 +717,6 @@ Append inside the class:
 
     if (!isValidTaxId(dto.type, digits)) {
       const msg = dto.type === 'cpf' ? 'CPF inválido' : 'CNPJ inválido';
-      this.discord.logAccountChangeError({
-        userId, userEmail, field: 'tax_id',
-        attempted: this.formatTaxIdForLog(dto.type, digits),
-        errorMessage: msg,
-        stage: 'validation',
-      });
       throw new BadRequestException(msg);
     }
 
@@ -1092,12 +729,6 @@ Append inside the class:
       .eq('user_id', userId)
       .maybeSingle();
     if (readErr) {
-      this.discord.logAccountChangeError({
-        userId, userEmail, field: 'tax_id',
-        attempted: this.formatTaxIdForLog(dto.type, digits),
-        errorMessage: readErr.message,
-        stage: 'profile',
-      });
       throw new Error(`Failed to read profile: ${readErr.message}`);
     }
 
@@ -1111,7 +742,7 @@ Append inside the class:
       (dto.type === 'cpf' && prev?.cpf === digits) ||
       (dto.type === 'cnpj' && prev?.cnpj === digits)
     ) {
-      // Already up to date — return without logging Discord.
+      // Already up to date — return early.
       return { type: dto.type, value: digits, stripeSynced: true };
     }
 
@@ -1126,12 +757,6 @@ Append inside the class:
       const errMsg = isConflict
         ? (dto.type === 'cpf' ? 'Este CPF já está cadastrado' : 'Este CNPJ já está cadastrado')
         : updErr.message;
-      this.discord.logAccountChangeError({
-        userId, userEmail, field: 'tax_id',
-        attempted: this.formatTaxIdForLog(dto.type, digits),
-        errorMessage: errMsg,
-        stage: 'profile',
-      });
       if (isConflict) throw new ConflictException(errMsg);
       throw new Error(`Failed to update tax_id: ${updErr.message}`);
     }
@@ -1179,7 +804,6 @@ Append inside the class:
       before: beforeLabel, after: afterLabel,
     };
     if (hasCustomer) successPayload.stripeSynced = stripeSynced;
-    this.discord.logAccountChangeSuccess(successPayload);
 
     return { type: dto.type, value: digits, stripeSynced };
   }
@@ -1216,7 +840,7 @@ Expected: all tests so far pass.
 ```bash
 git add packages/backend/src/modules/account/account.service.ts \
         packages/backend/src/modules/account/__tests__/account.service.spec.ts
-git commit -m "feat(account): PATCH /me/tax-id with Stripe sync + Discord log"
+git commit -m "feat(account): PATCH /me/tax-id with Stripe sync"
 ```
 
 ---
@@ -1270,14 +894,12 @@ describe('AccountService.updateEmail', () => {
     const stripe = {
       getClient: () => ({ customers: { update: stripeCustomerUpdate } }),
     };
-    const discord = { logAccountChangeSuccess: logSuccess, logAccountChangeError: logError };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AccountService,
         { provide: SupabaseService, useValue: supabase },
         { provide: StripeService, useValue: stripe },
-        { provide: DiscordLoggerService, useValue: discord },
       ],
     }).compile();
     service = module.get(AccountService);
@@ -1292,18 +914,12 @@ describe('AccountService.updateEmail', () => {
     expect(profileUpdate).toHaveBeenCalled();
     expect(stripeCustomerUpdate).toHaveBeenCalledWith('cus_1', { email: 'new@x.com' });
     expect(signOut).toHaveBeenCalledWith('user-1', 'global');
-    expect(logSuccess).toHaveBeenCalledWith(
-      expect.objectContaining({
-        field: 'email', before: 'old@x.com', after: 'new@x.com', stripeSynced: true,
-      }),
-    );
     expect(result).toEqual({ email: 'new@x.com', stripeSynced: true });
   });
 
   it('returns 200 idempotent no-op when email matches current', async () => {
     const result = await service.updateEmail('user-1', 'same@x.com', { email: 'same@x.com' });
     expect(adminUpdateUser).not.toHaveBeenCalled();
-    expect(logSuccess).not.toHaveBeenCalled();
     expect(result).toEqual({ email: 'same@x.com', stripeSynced: false });
   });
 
@@ -1315,9 +931,6 @@ describe('AccountService.updateEmail', () => {
     await expect(
       service.updateEmail('user-1', 'old@x.com', { email: 'taken@x.com' }),
     ).rejects.toThrow(/já está em uso|already/i);
-    expect(logError).toHaveBeenCalledWith(
-      expect.objectContaining({ field: 'email', stage: 'validation' }),
-    );
   });
 
   it('aborts and logs error when Auth admin update fails', async () => {
@@ -1326,9 +939,6 @@ describe('AccountService.updateEmail', () => {
       service.updateEmail('user-1', 'old@x.com', { email: 'new@x.com' }),
     ).rejects.toThrow();
     expect(profileUpdate).not.toHaveBeenCalled();
-    expect(logError).toHaveBeenCalledWith(
-      expect.objectContaining({ field: 'email', stage: 'auth' }),
-    );
   });
 
   it('returns stripeSynced=false when Stripe update fails (best effort)', async () => {
@@ -1336,10 +946,6 @@ describe('AccountService.updateEmail', () => {
     const result = await service.updateEmail('user-1', 'old@x.com', { email: 'new@x.com' });
     expect(result.stripeSynced).toBe(false);
     expect(signOut).toHaveBeenCalled(); // signOut still happens
-    expect(logSuccess).toHaveBeenCalledWith(
-      expect.objectContaining({ stripeSynced: false }),
-    );
-    expect(logError).not.toHaveBeenCalled();
   });
 });
 ```
@@ -1375,12 +981,6 @@ Append inside the `AccountService` class:
       const taken = list?.users?.find((u: any) => u.email?.toLowerCase() === newEmail && u.id !== userId);
       if (taken) {
         const msg = 'Este e-mail já está em uso';
-        this.discord.logAccountChangeError({
-          userId, userEmail, field: 'email',
-          attempted: newEmail,
-          errorMessage: msg,
-          stage: 'validation',
-        });
         throw new ConflictException(msg);
       }
     } catch (err: any) {
@@ -1395,12 +995,6 @@ Append inside the `AccountService` class:
       email_confirm: true,
     } as any);
     if (authErr) {
-      this.discord.logAccountChangeError({
-        userId, userEmail, field: 'email',
-        attempted: newEmail,
-        errorMessage: authErr.message,
-        stage: 'auth',
-      });
       throw new Error(`Failed to update auth email: ${authErr.message}`);
     }
 
@@ -1411,12 +1005,6 @@ Append inside the `AccountService` class:
       .update({ email: newEmail, updated_at: new Date().toISOString() })
       .eq('user_id', userId);
     if (dbErr) {
-      this.discord.logAccountChangeError({
-        userId, userEmail, field: 'email',
-        attempted: newEmail,
-        errorMessage: dbErr.message,
-        stage: 'profile',
-      });
       throw new Error(`Failed to update profile email: ${dbErr.message}`);
     }
 
@@ -1451,7 +1039,6 @@ Append inside the `AccountService` class:
       before: userEmail, after: newEmail,
     };
     if (hasCustomer) successPayload.stripeSynced = stripeSynced;
-    this.discord.logAccountChangeSuccess(successPayload);
 
     return { email: newEmail, stripeSynced };
   }
@@ -1717,7 +1304,7 @@ export function EditableRow(props: EditableRowProps) {
 Run: `cd packages/frontend && npx tsc --noEmit -p tsconfig.json`
 Expected: no errors.
 
-- [ ] **Step 3: Commit**
+- [ ] **Step 2: Commit**
 
 ```bash
 git add packages/frontend/src/components/profile/EditableRow.tsx
@@ -2258,7 +1845,7 @@ export default function Settings() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 animate-sentinel-in">
+      <div className="space-y-6 animate-painel-in">
         <div>
           <h1 className="text-xl font-semibold text-white">Configurações</h1>
           <p className="text-sm text-[#a1a4a5]/70 mt-1">Gerencie sua conta e preferências</p>
@@ -2461,17 +2048,16 @@ Wait until both Vite (`:5173`) and NestJS (`:3001`) are listening.
 
 1. Login → Settings → Perfil.
 2. Click Editar next to Nome → change → Salvar.
-3. Expect: toast "Nome atualizado", display updates, Discord channel `accountChanges` shows green embed `Nome` De/Para.
+3. Expect: toast "Nome atualizado", display updates.
 
 - [ ] **Step 3: Edit CPF→CNPJ for a paid user**
 
 1. Click Editar next to Documento → toggle CNPJ → enter valid CNPJ (e.g. `12.345.678/0001-90`) → Salvar.
-2. Expect: toast "Documento atualizado", display shows CNPJ, Discord embed green with Stripe ✅.
+2. Expect: toast "Documento atualizado", display shows CNPJ.
 3. Verify in Stripe dashboard that the customer now has tax_id `br_cnpj` and the old `br_cpf` is gone.
 
 - [ ] **Step 4: Edit CPF for a free user (no Stripe customer)**
 
-Use a user without `stripe_customer_id`. Same as above but Discord embed should NOT show the Stripe field.
 
 - [ ] **Step 5: Edit email (full flow)**
 
@@ -2488,7 +2074,7 @@ Same flow; verify the new password works on next login.
 - [ ] **Step 7: Sad paths**
 
 - Invalid CPF (`111.111.111-11`) → submit blocked, error message visible.
-- Email already in use by another account → toast "Este e-mail já está em uso", Discord embed red `validation`.
+- Email already in use by another account → toast "Este e-mail já está em uso".
 - Stop the backend mid-save (network error) → toast destructive shows up.
 
 - [ ] **Step 8: No commit (manual step)**
@@ -2501,7 +2087,6 @@ If anything misbehaves, fix the responsible task before continuing.
 
 **Files:**
 - Modify: `docs/features/10-settings/settings.md`
-- Modify: `docs/features/13-discord-logs/` (whatever file exists; or create `account-changes.md`)
 
 - [ ] **Step 1: Update `docs/features/10-settings/settings.md`**
 
@@ -2542,70 +2127,13 @@ do item. Apenas um item edita por vez.
 Reusa `packages/frontend/src/lib/tax-id.ts` (espelho de `packages/backend/src/shared/helpers/tax-id.ts`).
 Backend é autoritativo — frontend é só feedback rápido.
 
-### Logs Discord
-
-Toda mudança bem-sucedida emite embed verde no canal `accountChanges`. Erros
-de operação (validação, conflito de unicidade, falha Auth/DB) emitem embed
-vermelho com `stage`. Falhas parciais de Stripe não geram embed vermelho —
-ficam representadas como `⚠️ Stripe pendente` no embed verde de sucesso.
-```
-
-- [ ] **Step 2: Document the new Discord channel**
-
-Create `docs/features/13-discord-logs/account-changes.md` (or append if a similar file exists):
-
-```markdown
-# Canal `accountChanges`
-
-Logs estruturados de mudanças no perfil do usuário (nome, e-mail, CPF/CNPJ, senha),
-disparados pelos endpoints `PATCH /api/me/*`.
-
-## Embed verde — sucesso
-
-```
-✏️ Conta alterada
-👤 Usuário      <email>
-🆔 ID            <user_id>
-🔧 Campo        Nome | E-mail | Documento (CPF/CNPJ) | Senha
-↩️ De             <valor antigo>      (omitido em senha)
-↪️ Para           <valor novo>        (omitido em senha)
-☁️ Stripe        ✅ sincronizado | ⚠️ pendente   (apenas em e-mail e tax_id quando há customer)
-🕐 Horário      <iso>
-```
-
-Para `field=password`, exibe apenas "Senha alterada" — nunca o valor.
-
-## Embed vermelho — erro
-
-```
-❌ Falha ao alterar conta
-👤 Usuário      <email>
-🆔 ID            <user_id>
-🔧 Campo        ...
-🎯 Tentou       <valor tentado>     (omitido em senha)
-🪜 Etapa        validation | auth | profile
-📋 Motivo       <mensagem do erro>
-🕐 Horário      <iso>
-```
-
-Falhas de Stripe / revoke_sessions não aparecem como embed vermelho — são
-representadas como `⚠️ Stripe pendente` no embed verde de sucesso, e o
-detalhe técnico vai para o log do servidor (Logger Nest).
-
-## Origem
-
-`packages/backend/src/shared/services/discord-logger.service.ts`
-- `logAccountChangeSuccess(data)`
-- `logAccountChangeError(data)`
-
-URL configurada em `packages/backend/src/config/discord-webhooks.config.ts` sob a chave `accountChanges`.
 ```
 
 - [ ] **Step 3: Commit**
 
 ```bash
-git add docs/features/10-settings/settings.md docs/features/13-discord-logs/account-changes.md
-git commit -m "docs: settings/profile unify + accountChanges Discord channel"
+git add docs/features/10-settings/settings.md
+git commit -m "docs: settings/profile unify"
 ```
 
 ---
@@ -2616,13 +2144,11 @@ git commit -m "docs: settings/profile unify + accountChanges Discord channel"
   - [ ] §5 (Frontend): Tasks 9–15 ✓
   - [ ] §6 (Backend endpoints): Tasks 4–8 ✓
   - [ ] §7 (DB trigger): Task 3 ✓
-  - [ ] §8 (Discord): Tasks 1, 2 ✓
   - [ ] §9 (Docs): Task 17 ✓
 
 - [ ] **Placeholder scan:** All steps have concrete code. No "TODO/TBD". Migration timestamp is hard-coded.
 
 - [ ] **Type consistency:**
-  - `AccountChangeSuccessData` / `AccountChangeErrorData` defined in Task 2 and used by Tasks 5–8.
   - `EditableRow` props (`view`, `editForm`, `onSave`, `triggerLabel`, `saveLabel`, `saveDisabled`, `locked`) used consistently across NameRow/EmailRow/TaxIdRow/PasswordRow.
   - `useUpdateTaxId` returns `{ type, value, stripeSynced }` matching backend return type.
 

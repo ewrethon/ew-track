@@ -139,9 +139,6 @@ async saveCheckoutIntegration(userId: string, body: any) {
   const { data, error } = await db.from('checkout_integrations').insert(insertPayload).select().single();
   if (error) throw error;
 
-  // Discord log — fire-and-forget
-  this.logIntegrationEvent(db, userId, body.workspace_id, body.platform, 'created');
-
   return data;
 }
 ```

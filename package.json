@@ -1,5 +1,5 @@
 {
-  "name": "sentinel",
+  "name": "painel-tracking",
   "private": true,
   "packageManager": "npm@10.9.2",
   "workspaces": [
@@ -8,8 +8,8 @@
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
-    "dev:frontend": "turbo dev --filter=@sentinel/frontend",
-    "dev:backend": "turbo dev --filter=@sentinel/backend",
+    "dev:frontend": "turbo dev --filter=@painel/frontend",
+    "dev:backend": "turbo dev --filter=@painel/backend",
     "lint": "turbo lint",
     "test": "turbo test"
   },

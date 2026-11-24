@@ -11,7 +11,6 @@ import { SubscriptionsService } from '../../subscriptions/subscriptions.service'
 import { PlanLimitsService } from '../../plan-limits/plan-limits.service';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { CacheService } from '../../../shared/services/cache.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 import { SupabaseFake } from '../../../../test/helpers/supabaseFake';
 import { loadStripeFixture } from '../../../../test/helpers/loadStripeFixture';
 import {
@@ -32,7 +31,6 @@ describe('Stripe integration (Tier-2)', () => {
         PlanLimitsService,
         CacheService,
         { provide: SupabaseService, useValue: fake },
-        { provide: DiscordLoggerService, useValue: { logApiError: jest.fn() } },
       ],
     }).compile();
   }

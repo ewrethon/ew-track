@@ -2,7 +2,7 @@
 
 ## 1. Proposito
 
-A funcionalidade de conexao com o Facebook Ads permite que o usuario conecte suas contas de anuncios ao Sentinela via fluxo OAuth 2.0 padrao. O usuario clica em "Conectar com Facebook", autoriza o app no Facebook, e o token e obtido automaticamente. Os tokens sao criptografados com AES-256-GCM antes do armazenamento. A conexao e validada contra a Graph API do Facebook e, uma vez ativa, permite sincronizar campanhas, conjuntos de anuncios, anuncios e metricas de desempenho. O sistema suporta multiplas contas por usuario, com limites definidos pelo plano contratado.
+A funcionalidade de conexao com o Facebook Ads permite que o usuario conecte suas contas de anuncios ao Painel de Tracking via fluxo OAuth 2.0 padrao. O usuario clica em "Conectar com Facebook", autoriza o app no Facebook, e o token e obtido automaticamente. Os tokens sao criptografados com AES-256-GCM antes do armazenamento. A conexao e validada contra a Graph API do Facebook e, uma vez ativa, permite sincronizar campanhas, conjuntos de anuncios, anuncios e metricas de desempenho. O sistema suporta multiplas contas por usuario, com limites definidos pelo plano contratado.
 
 ---
 

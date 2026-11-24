@@ -3,7 +3,6 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { SubscriptionsService } from '../subscriptions.service';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { PlanLimitsService } from '../../plan-limits/plan-limits.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 
 // ---------------------------------------------------------------------------
 // Fluent-builder mock factory
@@ -131,11 +130,9 @@ const SUBSCRIPTION_FREE = {
 
 describe('SubscriptionsService', () => {
   let planLimits: { invalidate: jest.Mock };
-  let discord: { logApiError: jest.Mock };
 
   async function buildService(tableQueues: Record<string, TableResponse[]>) {
     planLimits = { invalidate: jest.fn().mockResolvedValue(undefined) };
-    discord = { logApiError: jest.fn() };
 
     const client = makeClient(tableQueues);
     const supabaseMock = { getClient: () => client };
@@ -145,7 +142,6 @@ describe('SubscriptionsService', () => {
         SubscriptionsService,
         { provide: SupabaseService, useValue: supabaseMock },
         { provide: PlanLimitsService, useValue: planLimits },
-        { provide: DiscordLoggerService, useValue: discord },
       ],
     }).compile();
 
@@ -320,7 +316,7 @@ describe('SubscriptionsService', () => {
   });
 
   // -------------------------------------------------------------------------
-  // Test 3: Plan not found throws and logs to Discord
+  // Test 3: Plan not found throws
   // -------------------------------------------------------------------------
   it('throws "Plan X not found" when new plan does not exist', async () => {
     const service = await buildService({
@@ -335,15 +331,10 @@ describe('SubscriptionsService', () => {
     await expect(service.applyPlanChange('user-1', 'bad-plan')).rejects.toThrow(
       'Plan bad-plan not found',
     );
-    expect(discord.logApiError).toHaveBeenCalled();
-    const callArg = discord.logApiError.mock.calls[0][0];
-    expect(callArg.endpoint).toBe('applyPlanChange');
-    expect(callArg.userId).toBe('user-1');
-    expect(callArg.newPlanId).toBe('bad-plan');
   });
 
   // -------------------------------------------------------------------------
-  // Test 4: Subscription not found throws and logs to Discord
+  // Test 4: Subscription not found throws
   // -------------------------------------------------------------------------
   it('throws "Subscription not found" when user has no subscription', async () => {
     const service = await buildService({
@@ -358,10 +349,6 @@ describe('SubscriptionsService', () => {
     await expect(service.applyPlanChange('user-no-sub', 'plan-free-id')).rejects.toThrow(
       'Subscription not found for user user-no-sub',
     );
-    expect(discord.logApiError).toHaveBeenCalled();
-    const callArg = discord.logApiError.mock.calls[0][0];
-    expect(callArg.endpoint).toBe('applyPlanChange');
-    expect(callArg.userId).toBe('user-no-sub');
   });
 
   // -------------------------------------------------------------------------
@@ -417,14 +404,12 @@ describe('SubscriptionsService', () => {
     };
 
     const planLimitsMock = { invalidate: jest.fn().mockResolvedValue(undefined) };
-    const discordMock = { logApiError: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SubscriptionsService,
         { provide: SupabaseService, useValue: supabase },
         { provide: PlanLimitsService, useValue: planLimitsMock },
-        { provide: DiscordLoggerService, useValue: discordMock },
       ],
     }).compile();
 
@@ -553,14 +538,12 @@ describe('SubscriptionsService', () => {
     };
 
     const planLimitsMock = { invalidate: jest.fn() };
-    const discordMock = { logApiError: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SubscriptionsService,
         { provide: SupabaseService, useValue: supabase },
         { provide: PlanLimitsService, useValue: planLimitsMock },
-        { provide: DiscordLoggerService, useValue: discordMock },
       ],
     }).compile();
 
@@ -661,7 +644,6 @@ describe('SubscriptionsService', () => {
         SubscriptionsService,
         { provide: SupabaseService, useValue: supabase },
         { provide: PlanLimitsService, useValue: { invalidate: jest.fn() } },
-        { provide: DiscordLoggerService, useValue: { logApiError: jest.fn() } },
       ],
     }).compile();
 
@@ -748,7 +730,6 @@ describe('SubscriptionsService', () => {
         SubscriptionsService,
         { provide: SupabaseService, useValue: supabase },
         { provide: PlanLimitsService, useValue: { invalidate: jest.fn() } },
-        { provide: DiscordLoggerService, useValue: { logApiError: jest.fn() } },
       ],
     }).compile();
 
@@ -809,7 +790,6 @@ describe('SubscriptionsService', () => {
         SubscriptionsService,
         { provide: SupabaseService, useValue: supabase },
         { provide: PlanLimitsService, useValue: { invalidate: jest.fn() } },
-        { provide: DiscordLoggerService, useValue: { logApiError: jest.fn() } },
       ],
     }).compile();
 

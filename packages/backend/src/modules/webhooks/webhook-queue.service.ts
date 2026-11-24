@@ -17,7 +17,6 @@ import { EduzzProcessor } from './processors/eduzz.processor';
 import { MundpayProcessor } from './processors/mundpay.processor';
 import { MonetizzeProcessor } from './processors/monetizze.processor';
 import { GreennProcessor } from './processors/greenn.processor';
-import { DiscordLoggerService } from '../../shared/services/discord-logger.service';
 import { MetaCapiService } from '../meta-capi/meta-capi.service';
 import { GenericCheckoutProcessor } from './processors/generic/generic-checkout.processor';
 import { GENERIC_PLATFORMS } from './processors/generic/checkout-specs';
@@ -94,7 +93,6 @@ export class WebhookQueueService {
     private readonly monetizze: MonetizzeProcessor,
     @Inject(forwardRef(() => GreennProcessor))
     private readonly greenn: GreennProcessor,
-    private readonly discordLogger: DiscordLoggerService,
     private readonly metaCapi: MetaCapiService,
     private readonly generic: GenericCheckoutProcessor,
   ) {}

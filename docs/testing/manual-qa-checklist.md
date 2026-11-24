@@ -1,4 +1,4 @@
-# Sentinela - Checklist de QA Manual
+# Painel de Tracking - Checklist de QA Manual
 
 > Roteiro para validar ponta-a-ponta todos os fluxos que dependem de planos, Stripe e signup. Use em **Stripe Test Mode** antes de qualquer deploy pra produção.
 
@@ -86,7 +86,7 @@ Espere ver pelo menos:
 
 ### 1.4 Stripe Dashboard (Test Mode)
 
-- [ ] Produtos criados: Sentinela Pro / Starter / Enterprise (cada um com preco base + metered)
+- [ ] Produtos criados: Plano Pro / Starter / Enterprise (cada um com preco base + metered)
 - [ ] Customer Portal configurado: subscription_update + cancel + payment_method + invoice_history ativos
 - [ ] Settings -> Subscriptions -> Failed payment retries: **2 attempts, then cancel**
 - [ ] Webhook endpoint registrado com os 6 eventos:
@@ -170,7 +170,7 @@ stripe customers list --limit 5
 stripe subscriptions retrieve sub_XXXX
 
 # Lista meter events de um customer
-stripe billing meter_events list --event_name sentinela_approved_sales_pro
+stripe billing meter_events list --event_name approved_sales_pro
 ```
 
 ### 2.3 Consulta uso via UI
@@ -565,7 +565,7 @@ Nao ha caminho direto Pro -> Free no Portal (Free nao e um produto Stripe). Usua
 - Meter event **enviado pra Stripe** em tempo real:
   - Terminal 1 (backend): log `Handling ... overage ...`
   - `usage_overage.reported_to_stripe_at` fica populado
-  - Stripe Dashboard -> Meters -> `sentinela_approved_sales_pro` mostra +1 event
+  - Stripe Dashboard -> Meters -> `approved_sales_pro` mostra +1 event
 
 ### 10.2 Multiplas vendas extras no mesmo ciclo
 
@@ -626,7 +626,7 @@ Nao ha caminho direto Pro -> Free no Portal (Free nao e um produto Stripe). Usua
 **Resultado esperado:**
 - Stripe tenta cobrar, falha.
 - Webhook `invoice.payment_failed` dispara.
-- Backend loga no Discord via `logApiError` com `attemptCount=1`.
+- Backend registra um aviso no log do servidor com o id da invoice.
 - **Subscription continua ativa**, status fica `past_due`.
 - User ainda tem acesso ao Pro.
 
@@ -803,7 +803,7 @@ Este e o cenario que voce pediu especificamente na Fase 1.
 
 - [ ] `STRIPE_SECRET_KEY=sk_live_...`
 - [ ] `STRIPE_WEBHOOK_SECRET=whsec_live_...`
-- [ ] `FRONTEND_URL=https://app.sentinela.com.br` (ou dominio real)
+- [ ] `FRONTEND_URL=https://painel.seudominio.com.br` (ou dominio real)
 - [ ] `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` apontando pra projeto Supabase de producao.
 
 ### 14.4 Smoke test em producao (cuidado — usa cartao real!)
@@ -817,7 +817,6 @@ Apos deploy, repetir cenarios 3.1, 4.1, 6.1 em producao com:
 - [ ] Logs do backend visiveis (Render dashboard).
 - [ ] Webhooks Stripe sendo recebidos (Stripe Dashboard -> Developers -> Webhooks -> ver tentativas).
 - [ ] Nenhum 5xx em `/api/stripe/webhook`.
-- [ ] Discord logs fluindo (se configurado).
 
 ### 14.6 Documentacao publica (se aplicavel)
 

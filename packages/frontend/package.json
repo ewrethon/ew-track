@@ -1,5 +1,5 @@
 {
-  "name": "@sentinel/frontend",
+  "name": "@painel/frontend",
   "private": true,
   "version": "0.0.0",
   "type": "module",

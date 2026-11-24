@@ -165,7 +165,7 @@ export default function Sales() {
   if (!hasWorkspace) {
     return (
       <DashboardLayout>
-        <div className="space-y-6 animate-sentinel-in">
+        <div className="space-y-6 animate-painel-in">
           <div>
             <h1 className="text-xl font-semibold text-foreground">Vendas</h1>
             <p className="text-sm text-muted-foreground/70 mt-1">Acompanhe todas as suas vendas e atribuições</p>
@@ -176,7 +176,7 @@ export default function Sales() {
                 <Layers className="h-7 w-7 text-accent-readable" />
               </div>
               <h2 className="text-lg font-semibold text-foreground mb-1">Nenhuma área criada</h2>
-              <p className="text-sm text-muted-foreground/70 max-w-sm">Crie uma área no Dashboard para começar.</p>
+              <p className="text-sm text-muted-foreground/70 max-w-sm">Recarregue a página. Se continuar assim, confira se o SQL do banco foi aplicado.</p>
             </CardContent>
           </Card>
         </div>
@@ -195,7 +195,7 @@ export default function Sales() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6 animate-sentinel-in">
+      <div className="space-y-6 animate-painel-in">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>

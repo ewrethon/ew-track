@@ -22,9 +22,9 @@ interface PlanConfig {
 }
 
 const PLANS: PlanConfig[] = [
-  { slug: 'pro',        name: 'Sentinela Pro',        base_cents: 5990,  overage_cents: 14, meter_event_name: 'sentinela_approved_sales_pro' },
-  { slug: 'starter',    name: 'Sentinela Starter',    base_cents: 11990, overage_cents: 12, meter_event_name: 'sentinela_approved_sales_starter' },
-  { slug: 'enterprise', name: 'Sentinela Enterprise', base_cents: 19990, overage_cents: 7,  meter_event_name: 'sentinela_approved_sales_ent' },
+  { slug: 'pro',        name: 'Plano Pro',        base_cents: 5990,  overage_cents: 14, meter_event_name: 'approved_sales_pro' },
+  { slug: 'starter',    name: 'Plano Starter',    base_cents: 11990, overage_cents: 12, meter_event_name: 'approved_sales_starter' },
+  { slug: 'enterprise', name: 'Plano Enterprise', base_cents: 19990, overage_cents: 7,  meter_event_name: 'approved_sales_ent' },
 ];
 
 async function upsertMeter(cfg: PlanConfig): Promise<string> {
@@ -35,7 +35,7 @@ async function upsertMeter(cfg: PlanConfig): Promise<string> {
     return found.id;
   }
   const meter = await stripe.billing.meters.create({
-    display_name: `Sentinela Approved Sales (${cfg.slug})`,
+    display_name: `Approved Sales (${cfg.slug})`,
     event_name: cfg.meter_event_name,
     default_aggregation: { formula: 'sum' },
   });
@@ -131,10 +131,10 @@ async function upsertPortalConfig(productIds: Awaited<ReturnType<typeof syncPlan
   console.log('\nCustomer Portal');
 
   const existing = await stripe.billingPortal.configurations.list({ limit: 10 });
-  const found = existing.data.find((c) => c.business_profile?.headline === 'Sentinela Billing');
+  const found = existing.data.find((c) => c.business_profile?.headline === 'Painel de Tracking Billing');
 
   const config: Stripe.BillingPortal.ConfigurationCreateParams = {
-    business_profile: { headline: 'Sentinela Billing' },
+    business_profile: { headline: 'Painel de Tracking Billing' },
     features: {
       subscription_update: {
         enabled: true,

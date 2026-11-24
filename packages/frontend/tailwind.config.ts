@@ -63,7 +63,7 @@ export default {
           DEFAULT: "hsl(var(--info))",
           foreground: "hsl(var(--info-foreground))",
         },
-        sentinel: {
+        painel: {
           blue: "#3e8fd8",
           black: "#0a0a0a",
           dark: "#111111",

@@ -23,7 +23,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (workspaces.length > 0 && !activeWorkspaceId) {
-      const saved = localStorage.getItem('sentinel_active_workspace');
+      const saved = localStorage.getItem('painel_active_workspace');
       if (saved && workspaces.find(w => w.id === saved)) {
         setActiveWorkspaceId(saved);
       } else {
@@ -40,7 +40,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const setActiveWorkspace = useCallback((id: string) => {
     setActiveWorkspaceId(id);
-    localStorage.setItem('sentinel_active_workspace', id);
+    localStorage.setItem('painel_active_workspace', id);
   }, []);
 
   const setWorkspaces = useCallback((ws: Workspace[]) => {

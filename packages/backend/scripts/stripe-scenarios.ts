@@ -110,9 +110,9 @@ async function scenarioA_validateSetup(plans: Record<string, PlanRow>): Promise<
 
   // A.3 Stripe product names match expected
   const expectedNames: Record<string, string> = {
-    pro: 'Sentinela Pro',
-    starter: 'Sentinela Starter',
-    enterprise: 'Sentinela Enterprise',
+    pro: 'Plano Pro',
+    starter: 'Plano Starter',
+    enterprise: 'Plano Enterprise',
   };
   for (const slug of Object.keys(expectedNames)) {
     const productId = plans[slug]?.stripe_product_id;
@@ -157,7 +157,7 @@ async function scenarioA_validateSetup(plans: Record<string, PlanRow>): Promise<
 
   // A.6 Customer Portal configuration exists
   const portals = await stripe.billingPortal.configurations.list({ limit: 10 });
-  const ours = portals.data.find((c) => c.business_profile?.headline === 'Sentinela Billing');
+  const ours = portals.data.find((c) => c.business_profile?.headline === 'Painel de Tracking Billing');
   if (ours) {
     pass(`Customer Portal config ${ours.id} exists`);
     if (ours.features.subscription_update?.enabled) pass('  portal subscription_update enabled');
@@ -183,7 +183,7 @@ async function scenarioB_subscriptionLifecycle(plans: Record<string, PlanRow>): 
 }> {
   section('SCENARIO B — Subscription lifecycle (create/upgrade/downgrade/cancel)');
 
-  const testEmail = `scenario-b-${Date.now()}@sentinela-test.local`;
+  const testEmail = `scenario-b-${Date.now()}@e2e-test.local`;
   const userId = `user-test-${Date.now()}`;
 
   // B.1 Create Stripe customer (simulates lazy customer creation)
@@ -378,7 +378,7 @@ async function scenarioD_cancelAndCleanup(customerId: string, subscriptionId: st
 async function main(): Promise<void> {
   console.log('\n');
   console.log('╔════════════════════════════════════════════════════════════════════╗');
-  console.log('║       Sentinela × Stripe — E2E Scenario Tests (test mode)          ║');
+  console.log('║       Painel de Tracking × Stripe — E2E Scenario Tests (test mode)          ║');
   console.log('╚════════════════════════════════════════════════════════════════════╝');
 
   const plans = await loadPlans();

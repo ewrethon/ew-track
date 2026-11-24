@@ -5,7 +5,6 @@ import {
   getExchangeRate,
   convertToBRL,
 } from '../../../shared/helpers/currency';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 import { SalesService } from '../../sales/sales.service';
 import { parseXcod, extractAdIdFromValue } from './hotmart-tracking.util';
 
@@ -25,7 +24,6 @@ export class HotmartProcessor {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly webhooksService: WebhooksService,
-    private readonly discordLogger: DiscordLoggerService,
     private readonly salesService: SalesService,
   ) {}
 
@@ -56,7 +54,6 @@ export class HotmartProcessor {
       this.logger.log(
         `[Hotmart] Ignoring test webhook: transaction=${transactionId}, email=${buyerEmail}`,
       );
-      this.discordLogger.logTestIgnored('hotmart');
       return {
         status: 200,
         body: { success: true, ignored: true, reason: 'Test webhook ignored' },
@@ -100,12 +97,6 @@ export class HotmartProcessor {
       .maybeSingle();
 
     if (integrationError || !integration) {
-      this.discordLogger.logError('hotmart', {
-        errorType: 'token_invalid',
-        message: 'Token não corresponde a nenhuma integração ativa',
-        suggestion: 'Verificar com o usuário se o token está correto',
-        tokenPartial: authToken ? authToken.slice(-4) : null,
-      });
       return {
         status: 401,
         body: { error: 'Invalid token or integration not found' },
@@ -273,15 +264,6 @@ export class HotmartProcessor {
         .eq('id', integrationId);
 
       if (fallbackResult) {
-        this.discordLogger.logRefund('hotmart', {
-          amount: 0,
-          customerName: buyer.name || null,
-          customerEmail,
-          productName,
-          paymentMethod: purchase.payment?.type || null,
-          adMatched: false,
-          utmSource: null, utmMedium: null, utmCampaign: null, utmContent: null, utmTerm: null,
-        });
         return { status: 200, body: { success: true, action: 'refunded_via_fallback', sale_id: fallbackResult.id } };
       }
 
@@ -429,21 +411,6 @@ export class HotmartProcessor {
       adSetFbId: adsetFbId,
       campaignFbId,
     });
-
-    const logData = {
-      amount,
-      customerName: buyer.name || null,
-      customerEmail: buyer.email || null,
-      productName: product.name || null,
-      paymentMethod: purchase.payment?.type || null,
-      adMatched: !!adId,
-      utmSource, utmMedium, utmCampaign, utmContent, utmTerm,
-    };
-    if (status === 'approved') {
-      this.discordLogger.logSale('hotmart', logData);
-    } else {
-      this.discordLogger.logRefund('hotmart', logData);
-    }
 
     await supabaseAdmin
       .from('checkout_integrations')

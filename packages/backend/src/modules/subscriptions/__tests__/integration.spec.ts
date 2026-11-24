@@ -8,7 +8,6 @@ import { SubscriptionsService } from '../subscriptions.service';
 import { PlanLimitsService } from '../../plan-limits/plan-limits.service';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { CacheService } from '../../../shared/services/cache.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 import { SupabaseFake } from '../../../../test/helpers/supabaseFake';
 import {
   FREE_PLAN_ROW, PRO_PLAN_ROW, UNLIMITED_PLAN_ROW,
@@ -26,7 +25,6 @@ describe('Subscriptions integration (Tier-2)', () => {
         PlanLimitsService,
         CacheService,
         { provide: SupabaseService, useValue: fake },
-        { provide: DiscordLoggerService, useValue: { logApiError: jest.fn() } },
       ],
     }).compile();
   }

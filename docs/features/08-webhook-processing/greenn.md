@@ -23,7 +23,7 @@ Eventos ignorados:
 - Qualquer outro `currentStatus` (ex: `waiting_payment`, `created`, `trialing`, `pending_payment`).
 
 ## Mapeamento de campos
-| Sentinela `sales.<col>` | Greenn JSON |
+| Painel de Tracking `sales.<col>` | Greenn JSON |
 |---|---|
 | `external_id` | `greenn_{sale.id}` ou `greenn_{contract.id}` |
 | `amount` | `sale.total` ou `sale.amount` ou `offer.amount`; se `use_commission_value`, usa `sale.seller_balance` |
@@ -42,8 +42,8 @@ Eventos ignorados:
 ## Particularidades
 - **UTMs em `saleMetas`**: Greenn não envia UTMs em campos top-level. Eles estão em `saleMetas[]` como `{ meta_key: 'utm_source', meta_value: 'FB' }`. O processor monta um `metaMap` para extrair.
 - **`fbclid` e `utm_id`** também vêm em `saleMetas` — preservados em `metadata`.
-- **Integração por produto**: Greenn requer configurar o webhook em CADA produto, mas o token é global por conta. No Sentinela, basta UMA integração — o mesmo token recebe webhooks de todos os produtos.
-- **Currency pode ser USD**: caso o produto seja vendido em outras moedas (ex: `currency=USD`). Sentinela preserva o valor original sem conversão.
+- **Integração por produto**: Greenn requer configurar o webhook em CADA produto, mas o token é global por conta. No Painel de Tracking, basta UMA integração — o mesmo token recebe webhooks de todos os produtos.
+- **Currency pode ser USD**: caso o produto seja vendido em outras moedas (ex: `currency=USD`). Painel de Tracking preserva o valor original sem conversão.
 
 ## Payload de exemplo
 `docs/webhook-payloads/greenn.json`

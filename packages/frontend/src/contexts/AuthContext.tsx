@@ -205,7 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSupabaseUser(null);
       setSession(null);
       localStorage.removeItem('adsTracker_needsOnboarding');
-      sessionStorage.removeItem('sentinel_auto_synced');
+      sessionStorage.removeItem('painel_auto_synced');
     } catch (error) {
       console.error('Logout error:', error);
     }

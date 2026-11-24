@@ -85,7 +85,7 @@ Mesmo problema afeta S3 (reativação).
 
 O `AddCardDialog.tsx` passa `appearance: { theme: 'night' }` no `<Elements>`, mas o iframe renderiza com fundo claro/branco — contrasta com o resto do app dark.
 
-Possível causa: o tema `'night'` da Stripe é dark mas usa cinza/azul, não a paleta lime/dark do Sentinela. O efeito visual é "Stripe colocou um card light no meio do app dark".
+Possível causa: o tema `'night'` da Stripe é dark mas usa cinza/azul, não a paleta lime/dark do Painel de Tracking. O efeito visual é "Stripe colocou um card light no meio do app dark".
 
 **Correção sugerida:** customizar `appearance.variables` pra puxar as variáveis CSS do app:
 ```ts
@@ -137,9 +137,9 @@ O título atual é `<AlertDialogTitle className="capitalize">Trocar para o plano
 
 **UX-9. Disclaimer no PaymentElement menciona "AGENCIA GROWTH HACKERS LTDA".**
 
-Texto da Stripe no fim do iframe: *"Ao fornecer seus dados de cartão, você permite que **AGENCIA GROWTH HACKERS LTDA** faça a cobrança..."*. É o nome da empresa cadastrada na Stripe — pro usuário Sentinela pode confundir.
+Texto da Stripe no fim do iframe: *"Ao fornecer seus dados de cartão, você permite que **AGENCIA GROWTH HACKERS LTDA** faça a cobrança..."*. É o nome da empresa cadastrada na Stripe — pro usuário Painel de Tracking pode confundir.
 
-**Correção sugerida:** ajustar o "Statement Descriptor" no Stripe Dashboard pra "Sentinela" (em Settings → Public details). A Stripe pega esse nome no disclaimer do PaymentElement.
+**Correção sugerida:** ajustar o "Statement Descriptor" no Stripe Dashboard pra "Painel de Tracking" (em Settings → Public details). A Stripe pega esse nome no disclaimer do PaymentElement.
 
 ---
 

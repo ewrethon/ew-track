@@ -15,7 +15,7 @@ describe('webhook → venda → Purchase', () => {
     const processors = Array.from({ length: 16 }, () => ({ process: jest.fn() }));
     processors[0].process.mockImplementation(processImpl); // hotmart
     const capi = { sendPurchases: jest.fn().mockResolvedValue(undefined) };
-    const service = new (WebhookQueueService as any)({}, ...processors, {}, capi) as WebhookQueueService;
+    const service = new (WebhookQueueService as any)({}, ...processors, capi) as WebhookQueueService;
     return { service, capi };
   }
 
@@ -78,11 +78,10 @@ describe('webhook → venda → Purchase', () => {
         getStateFromPhone: () => null,
         matchAndUpdateSale: jest.fn(),
       } as any,
-      { logSale: jest.fn(), logError: jest.fn() } as any,
       svc,
     );
     const processors = Array.from({ length: 16 }, () => ({ process: jest.fn() }));
-    const service = new (WebhookQueueService as any)({}, ...processors, {}, capi, generic) as WebhookQueueService;
+    const service = new (WebhookQueueService as any)({}, ...processors, capi, generic) as WebhookQueueService;
 
     const body = {
       event: 'order.paid',

@@ -9,7 +9,7 @@
 
 ## 1. Proposito
 
-O sistema de regras de planos define os limites numericos que controlam quantos recursos cada usuario pode criar/ativar no Sentinela de acordo com seu plano de assinatura. Ha 5 planos (free, pro, starter, enterprise, unlimited) com limites progressivos para vendas mensais, ad accounts ativas, integracoes de checkout, workspaces e regras de automacao ativas. Planos pagos possuem cobranca por overage (vendas acima do limite) em vez de bloqueio. O enforcement ocorre 100% no backend via `PlanLimitsService`; o frontend consome `GET /api/plan-limits/usage` via hook `usePlanUsage` apenas para exibir contadores e desabilitar botoes preventivamente.
+O sistema de regras de planos define os limites numericos que controlam quantos recursos cada usuario pode criar/ativar no Painel de Tracking de acordo com seu plano de assinatura. Ha 5 planos (free, pro, starter, enterprise, unlimited) com limites progressivos para vendas mensais, ad accounts ativas, integracoes de checkout, workspaces e regras de automacao ativas. Planos pagos possuem cobranca por overage (vendas acima do limite) em vez de bloqueio. O enforcement ocorre 100% no backend via `PlanLimitsService`; o frontend consome `GET /api/plan-limits/usage` via hook `usePlanUsage` apenas para exibir contadores e desabilitar botoes preventivamente.
 
 ---
 

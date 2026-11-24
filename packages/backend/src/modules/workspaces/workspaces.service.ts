@@ -42,6 +42,35 @@ export class WorkspacesService {
       .order('created_at', { ascending: true });
 
     if (error) throw error;
+
+    // Cada usuário tem exatamente uma área, criada pelo trigger handle_new_user.
+    // Quem foi criado antes do SQL rodar (ou por um caminho sem o trigger) fica
+    // sem área, e a tela não tem mais botão para criar. Então a área nasce aqui.
+    if (data.length === 0 && effectiveUserId === userId) {
+      return [await this.ensureDefault(userId)];
+    }
+
+    return data;
+  }
+
+  private async ensureDefault(userId: string) {
+    const client = this.supabase.getClient();
+
+    // ignoreDuplicates: se outra requisição criou no meio do caminho, o índice
+    // único (uma área por usuário) barra a segunda e lemos a que ficou.
+    const { error: insertError } = await client
+      .from('workspaces')
+      .upsert({ user_id: userId, name: 'Principal' }, { onConflict: 'user_id', ignoreDuplicates: true });
+
+    if (insertError) throw insertError;
+
+    const { data, error } = await client
+      .from('workspaces')
+      .select('id, user_id, name, ad_spend_tax_percentage, created_at, updated_at')
+      .eq('user_id', userId)
+      .single();
+
+    if (error) throw error;
     return data;
   }
 

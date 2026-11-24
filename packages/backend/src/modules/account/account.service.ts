@@ -1,6 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../shared/services/supabase.service';
-import { DiscordLoggerService } from '../../shared/services/discord-logger.service';
 import { StripeService } from '../stripe/stripe.service';
 import { isValidTaxId, normalizeDigits, TaxIdType } from '../../shared/helpers/tax-id';
 
@@ -11,7 +10,6 @@ export class AccountService {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly stripe: StripeService,
-    private readonly discord: DiscordLoggerService,
   ) {}
 
   async updateProfile(
@@ -29,14 +27,6 @@ export class AccountService {
       .maybeSingle();
 
     if (readErr) {
-      this.discord.logAccountChangeError({
-        userId,
-        userEmail,
-        field: 'name',
-        attempted: newName,
-        errorMessage: readErr.message,
-        stage: 'profile',
-      });
       throw new Error(`Failed to read profile: ${readErr.message}`);
     }
 
@@ -52,24 +42,8 @@ export class AccountService {
       .eq('user_id', userId);
 
     if (updateErr) {
-      this.discord.logAccountChangeError({
-        userId,
-        userEmail,
-        field: 'name',
-        attempted: newName,
-        errorMessage: updateErr.message,
-        stage: 'profile',
-      });
       throw new Error(`Failed to update profile: ${updateErr.message}`);
     }
-
-    this.discord.logAccountChangeSuccess({
-      userId,
-      userEmail,
-      field: 'name',
-      before: prevName,
-      after: newName,
-    });
 
     return { name: newName };
   }
@@ -83,12 +57,6 @@ export class AccountService {
 
     if (!isValidTaxId(dto.type, digits)) {
       const msg = dto.type === 'cpf' ? 'CPF inválido' : 'CNPJ inválido';
-      this.discord.logAccountChangeError({
-        userId, userEmail, field: 'tax_id',
-        attempted: this.formatTaxIdForLog(dto.type, digits),
-        errorMessage: msg,
-        stage: 'validation',
-      });
       throw new BadRequestException(msg);
     }
 
@@ -101,16 +69,9 @@ export class AccountService {
       .eq('user_id', userId)
       .maybeSingle();
     if (readErr) {
-      this.discord.logAccountChangeError({
-        userId, userEmail, field: 'tax_id',
-        attempted: this.formatTaxIdForLog(dto.type, digits),
-        errorMessage: readErr.message,
-        stage: 'profile',
-      });
       throw new Error(`Failed to read profile: ${readErr.message}`);
     }
 
-    const beforeLabel = this.taxIdLabelFromProfile(prev?.cpf, prev?.cnpj);
     const newPair = dto.type === 'cpf'
       ? { cpf: digits, cnpj: null }
       : { cpf: null, cnpj: digits };
@@ -133,12 +94,6 @@ export class AccountService {
       const errMsg = isConflict
         ? (dto.type === 'cpf' ? 'Este CPF já está cadastrado' : 'Este CNPJ já está cadastrado')
         : updErr.message;
-      this.discord.logAccountChangeError({
-        userId, userEmail, field: 'tax_id',
-        attempted: this.formatTaxIdForLog(dto.type, digits),
-        errorMessage: errMsg,
-        stage: 'profile',
-      });
       if (isConflict) throw new ConflictException(errMsg);
       throw new Error(`Failed to update tax_id: ${updErr.message}`);
     }
@@ -151,7 +106,6 @@ export class AccountService {
       .maybeSingle();
 
     const customerId = sub?.stripe_customer_id ?? null;
-    const hasCustomer = !!customerId;
     let stripeSynced = false;
 
     if (customerId) {
@@ -186,31 +140,7 @@ export class AccountService {
       }
     }
 
-    const afterLabel = this.taxIdLabelFromProfile(newPair.cpf, newPair.cnpj);
-    const successPayload: any = {
-      userId, userEmail, field: 'tax_id',
-      before: beforeLabel, after: afterLabel,
-    };
-    if (hasCustomer) successPayload.stripeSynced = stripeSynced;
-    this.discord.logAccountChangeSuccess(successPayload);
-
     return { type: dto.type, value: digits, stripeSynced };
-  }
-
-  private formatTaxIdForLog(type: TaxIdType, digits: string): string {
-    if (type === 'cpf' && digits.length === 11) {
-      return `CPF · ${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
-    }
-    if (type === 'cnpj' && digits.length === 14) {
-      return `CNPJ · ${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-${digits.slice(12)}`;
-    }
-    return `${type.toUpperCase()} · ${digits}`;
-  }
-
-  private taxIdLabelFromProfile(cpf?: string | null, cnpj?: string | null): string {
-    if (cpf) return this.formatTaxIdForLog('cpf', cpf);
-    if (cnpj) return this.formatTaxIdForLog('cnpj', cnpj);
-    return '—';
   }
 
   async updateEmail(
@@ -234,12 +164,6 @@ export class AccountService {
       const taken = list?.users?.find((u: any) => u.email?.toLowerCase() === newEmail && u.id !== userId);
       if (taken) {
         const msg = 'Este e-mail já está em uso';
-        this.discord.logAccountChangeError({
-          userId, userEmail, field: 'email',
-          attempted: newEmail,
-          errorMessage: msg,
-          stage: 'validation',
-        });
         throw new ConflictException(msg);
       }
     } catch (err: any) {
@@ -254,12 +178,6 @@ export class AccountService {
       email_confirm: true,
     } as any);
     if (authErr) {
-      this.discord.logAccountChangeError({
-        userId, userEmail, field: 'email',
-        attempted: newEmail,
-        errorMessage: authErr.message,
-        stage: 'auth',
-      });
       throw new Error(`Failed to update auth email: ${authErr.message}`);
     }
 
@@ -270,12 +188,6 @@ export class AccountService {
       .update({ email: newEmail, updated_at: new Date().toISOString() })
       .eq('user_id', userId);
     if (dbErr) {
-      this.discord.logAccountChangeError({
-        userId, userEmail, field: 'email',
-        attempted: newEmail,
-        errorMessage: dbErr.message,
-        stage: 'profile',
-      });
       throw new Error(`Failed to update profile email: ${dbErr.message}`);
     }
 
@@ -287,7 +199,6 @@ export class AccountService {
       .maybeSingle();
     const customerId = sub?.stripe_customer_id ?? null;
     let stripeSynced = false;
-    const hasCustomer = !!customerId;
     if (customerId) {
       try {
         await this.stripe.getClient().customers.update(customerId, { email: newEmail });
@@ -305,13 +216,6 @@ export class AccountService {
       this.logger.warn(`signOut(global) failed for user ${userId}: ${err?.message}`);
     }
 
-    const successPayload: any = {
-      userId, userEmail, field: 'email',
-      before: userEmail, after: newEmail,
-    };
-    if (hasCustomer) successPayload.stripeSynced = stripeSynced;
-    this.discord.logAccountChangeSuccess(successPayload);
-
     return { email: newEmail, stripeSynced };
   }
 
@@ -326,17 +230,9 @@ export class AccountService {
     });
 
     if (error) {
-      this.discord.logAccountChangeError({
-        userId, userEmail, field: 'password',
-        errorMessage: error.message,
-        stage: 'auth',
-      });
       throw new Error(`Failed to update password: ${error.message}`);
     }
 
-    this.discord.logAccountChangeSuccess({
-      userId, userEmail, field: 'password',
-    });
     return { ok: true };
   }
 }

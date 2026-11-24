@@ -29,7 +29,7 @@ Permitir que cada usuario organize seus dados em areas de trabalho isoladas (wor
 **Selecionar workspace:**
 1. Dropdown Select exibe todas as areas do usuario
 2. Ao selecionar, `setActiveWorkspace(id)` atualiza o contexto
-3. `localStorage('sentinel_active_workspace', id)` persiste a selecao
+3. `localStorage('painel_active_workspace', id)` persiste a selecao
 4. Todos os hooks de dados (metricas, campanhas, vendas) recarregam automaticamente
 
 **Renomear workspace:**
@@ -76,8 +76,8 @@ Permitir que cada usuario organize seus dados em areas de trabalho isoladas (wor
 | 2  | Nome obrigatorio                         | `name` vazio no create/update                      | HTTP 400 BadRequestException                             |
 | 3  | Isolamento de dados                      | Workspace ativo                                    | Metricas, campanhas e vendas filtradas por conexoes e checkouts do workspace |
 | 4  | Selecao automatica                       | Primeiro acesso ou workspace excluido              | Primeiro workspace da lista selecionado automaticamente  |
-| 5  | Persistencia de selecao                  | Usuario troca de workspace                         | `localStorage('sentinel_active_workspace')` atualizado   |
-| 6  | Restauracao de selecao                   | Refresh da pagina                                  | Le `sentinel_active_workspace` do localStorage           |
+| 5  | Persistencia de selecao                  | Usuario troca de workspace                         | `localStorage('painel_active_workspace')` atualizado   |
+| 6  | Restauracao de selecao                   | Refresh da pagina                                  | Le `painel_active_workspace` do localStorage           |
 | 7  | Upsert de conexoes                       | Associar conexao ja existente                      | Upsert com `onConflict: 'workspace_id,facebook_connection_id'` |
 | 8  | Upsert de checkouts                      | Associar checkout ja existente                     | Upsert com `onConflict: 'workspace_id,checkout_integration_id'` |
 | 9  | Substituicao de produtos                 | Chamar setProducts                                 | Deleta todos os produtos existentes e insere os novos    |

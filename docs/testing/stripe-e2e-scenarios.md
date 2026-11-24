@@ -1,6 +1,6 @@
 # Stripe + Plan-Limits E2E Test Scenarios
 
-Authoritative matrix for the 86-scenario test suite covering Sentinela's Stripe integration and plan-limits enforcement. Updated as tests run and as behavior evolves.
+Authoritative matrix for the 86-scenario test suite covering Painel de Tracking's Stripe integration and plan-limits enforcement. Updated as tests run and as behavior evolves.
 
 ## Tiers
 
@@ -109,7 +109,7 @@ All paths are relative to `packages/backend`.
 | 57 | 1 | SW | `ignores update when price already matches current plan` | covered |
 | 58 | 1 | SW | `subscription.updated with unknown price id logs warn and returns` | added |
 | 59 | 1 | SW | `converts user to free plan and clears stripe_subscription_id` | covered |
-| 60 | 1 | SW | `logs payment_failed event to Discord` | covered |
+| 60 | 1 | SW | `logs payment_failed event` | covered |
 | 61 | 1 | SW | `unhandled event type is logged without errors` | added |
 | 62 | 1 | SW | `subscription.updated for unknown customer warns and returns` | added |
 
@@ -121,7 +121,7 @@ All paths are relative to `packages/backend`.
 | 64 | 1 | SO | `throws when no stripe_customer_id` | covered |
 | 65 | 1 | SO | `throws when plan has no stripe_meter_event_name` | added |
 | 66 | 1 | SO | `re-throws when Stripe rejects a duplicate meter event identifier` (locks observed behavior — see Open questions) | added |
-| 67 | 1 | SOC | `processes every pending row via sendMeterEvent` + `per-row failure is logged but the loop continues` + `notifies Discord when count > 100` + `does not notify Discord when count <= 100` | added |
+| 67 | 1 | SOC | `processes every pending row via sendMeterEvent` + `per-row failure is logged but the loop continues` + `warns when count > 100` + `does not warn when count <= 100` | added |
 | 68 | 1 | SOC | `query filters rows older than 1 hour only` | added |
 | 69 | 1 | SOC | `query filters reported_to_stripe_at IS NULL` | added |
 
@@ -147,7 +147,7 @@ All paths are relative to `packages/backend`.
 | 79 | 1 + 3 | SA + RS | `refund webhook does not touch usage_overage or call meter events` — Tier-1 proxy / Scenario L — `cancel_at_period_end=true still triggers overage + meter event` | added |
 | 80 | 2 | IS | `subscription.updated with unchanged plan does not call applyPlanChange` | added |
 | 81 | 2 | IS | `cancel then reactivate in Portal flips cancel_at_period_end twice with no applyPlanChange` | added |
-| 82 | 3 | RS | Scenario M — `3× payment failure → subscription.deleted → Free + auto-trim` (scaffolded; full test-clock flow gated on `SENTINELA_TEST_CLOCK_M=1`) | scaffolded |
+| 82 | 3 | RS | Scenario M — `3× payment failure → subscription.deleted → Free + auto-trim` (scaffolded; full test-clock flow gated on `STRIPE_TEST_CLOCK_M=1`) | scaffolded |
 | 83 | 2 | IB | `admin applyPlanChange to Unlimited works without Stripe IDs` | added |
 | 84 | 1 | SA | `refund webhook does not touch usage_overage or call meter events` (locks Q01 — `overage-billing.md:219`) | added |
 | 85 | 3 | RS | Scenario N — `Enterprise→Starter trims ad_accounts when >7 active` | added |
@@ -182,7 +182,7 @@ Ran the full script (`scripts/stripe-real-scenarios.ts`) seven times with progre
 | J | Webhook idempotency | ✅ | |
 | K (77) | Free→Pro via Portal (subscription.updated) unblocks 30 | ✅ | New. Took iteration — initial version used `payment_behavior: 'default_incomplete'` which blocked subsequent `subscriptions.update`. Fixed by attaching `tok_visa` before sub creation so it goes to `active`. |
 | L (79) | Pro + cancel_at_period_end=true still enforces Pro limits | ✅ | New. Refactored from "reuse main user" (which failed since I reverts user to Free) to self-contained: own user, own Stripe customer, own Pro sub with scheduled cancel. Extended DB poll to 30s. |
-| M (82) | Payment-failure flow reaches terminal state via test clock | ✅ | New. Uses `stripe.testHelpers.testClocks` + `tok_chargeCustomerFail` via `stripe.paymentMethods.create`. Full "3 retries on recurring invoice → cancel" path was out of scope (would need ~30+ days of clock advance and an account-level dunning config); instead validates the 23h `incomplete_expired` transition which Stripe handles deterministically. The `deleted → Free` reversion path is covered end-to-end by Scenario I. Gated behind `SENTINELA_TEST_CLOCK_M=1`. |
+| M (82) | Payment-failure flow reaches terminal state via test clock | ✅ | New. Uses `stripe.testHelpers.testClocks` + `tok_chargeCustomerFail` via `stripe.paymentMethods.create`. Full "3 retries on recurring invoice → cancel" path was out of scope (would need ~30+ days of clock advance and an account-level dunning config); instead validates the 23h `incomplete_expired` transition which Stripe handles deterministically. The `deleted → Free` reversion path is covered end-to-end by Scenario I. Gated behind `STRIPE_TEST_CLOCK_M=1`. |
 | N (85) | Enterprise → Starter trims ad_accounts when >7 | ⚠️ flake | New. Passed deterministically in 1 run (trimmed 8 → 7 active). Timed out in 6 runs waiting for `customer.subscription.updated` — flake caused by Stripe CLI forwarding backpressure when the listener runs through many scenarios back-to-back. **Not a "takes days" latency issue** — same event class as C/F/K which pass. The underlying trim logic is covered deterministically by the Tier-1 unit spec `downgrade Pro → Free trims workspaces, ad accounts, integrations and rules` in `subscriptions.service.spec.ts`. |
 
 **Final Tier-3 score:** 13 / 14 scenarios passing deterministically. N is known-flaky at the live layer; its logic is covered in Tier 1.

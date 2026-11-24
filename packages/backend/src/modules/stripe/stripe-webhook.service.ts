@@ -2,7 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import type Stripe from 'stripe';
 import { SupabaseService } from '../../shared/services/supabase.service';
 import { SubscriptionsService } from '../subscriptions/subscriptions.service';
-import { DiscordLoggerService } from '../../shared/services/discord-logger.service';
 
 @Injectable()
 export class StripeWebhookService {
@@ -11,7 +10,6 @@ export class StripeWebhookService {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly subscriptions: SubscriptionsService,
-    private readonly discord: DiscordLoggerService,
   ) {}
 
   // Stripe API 2025-02-24.acacia moved current_period_start/end off the
@@ -74,11 +72,6 @@ export class StripeWebhookService {
       case 'invoice.payment_failed': {
         const invoice = event.data.object as any;
         this.logger.warn(`Invoice payment failed: ${invoice.id}`);
-        this.discord.logApiError({
-          endpoint: 'stripe_payment_failed',
-          error: `Invoice ${invoice.id} attempt ${invoice.attempt_count} failed (amount ${invoice.amount_due})`,
-          userId: invoice.customer,
-        } as any);
         break;
       }
       default:

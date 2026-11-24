@@ -84,7 +84,7 @@ export function AbTestSetupGuide({ test }: { test: AbTest }) {
               <CodeBlock code={elementsExample} />
               <p>
                 Mudanças que não cabem em blocos (preço num script, por exemplo) podem ler a variante sorteada:{' '}
-                <code className="font-mono text-foreground">sentinel('ab', function (v) {'{ … }'})</code> recebe{' '}
+                <code className="font-mono text-foreground">painel('ab', function (v) {'{ … }'})</code> recebe{' '}
                 <code className="font-mono text-foreground">{`{ "${test.id.slice(0, 8)}…": "B" }`}</code>.
               </p>
             </li>

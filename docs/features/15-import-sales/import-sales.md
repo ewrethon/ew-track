@@ -8,7 +8,7 @@
 
 ## 1. Proposito
 
-Permite que o usuario faca upload de um arquivo CSV ou XLSX exportado do painel da plataforma de checkout (v1: apenas Hotmart) para registrar retroativamente vendas que nao foram capturadas pelo webhook — tipicamente vendas anteriores a criacao da conta no Sentinela ou a configuracao da integracao. As linhas sao deduplicadas contra vendas ja existentes, atribuidas aos anuncios do Facebook via UTM/xcod (mesma logica do webhook) e persistidas com `source='import'`. Por decisao de produto, vendas importadas **nao contam** no limite mensal do plano — o plano e precificado por volume de vendas ao vivo, e o historico retroativo deve poder ser populado livremente. Beneficia usuarios novos que querem visualizar o ROI de campanhas passadas assim que entram na plataforma.
+Permite que o usuario faca upload de um arquivo CSV ou XLSX exportado do painel da plataforma de checkout (v1: apenas Hotmart) para registrar retroativamente vendas que nao foram capturadas pelo webhook — tipicamente vendas anteriores a criacao da conta no Painel de Tracking ou a configuracao da integracao. As linhas sao deduplicadas contra vendas ja existentes, atribuidas aos anuncios do Facebook via UTM/xcod (mesma logica do webhook) e persistidas com `source='import'`. Por decisao de produto, vendas importadas **nao contam** no limite mensal do plano — o plano e precificado por volume de vendas ao vivo, e o historico retroativo deve poder ser populado livremente. Beneficia usuarios novos que querem visualizar o ROI de campanhas passadas assim que entram na plataforma.
 
 ---
 

@@ -1734,13 +1734,11 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { SubscriptionsService } from '../subscriptions.service';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { PlanLimitsService } from '../../plan-limits/plan-limits.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 
 describe('SubscriptionsService', () => {
   let service: SubscriptionsService;
   let rpcMock: jest.Mock;
   let planLimits: { invalidate: jest.Mock };
-  let discord: { logApiError: jest.Mock };
 
   beforeEach(async () => {
     rpcMock = jest.fn().mockResolvedValue({
@@ -1752,14 +1750,12 @@ describe('SubscriptionsService', () => {
       error: null,
     });
     planLimits = { invalidate: jest.fn().mockResolvedValue(undefined) };
-    discord = { logApiError: jest.fn() };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SubscriptionsService,
         { provide: SupabaseService, useValue: { getClient: () => ({ rpc: rpcMock }) } },
         { provide: PlanLimitsService, useValue: planLimits },
-        { provide: DiscordLoggerService, useValue: discord },
       ],
     }).compile();
 
@@ -1796,7 +1792,6 @@ Expected: FAIL.
 import { Injectable } from '@nestjs/common';
 import { SupabaseService } from '../../shared/services/supabase.service';
 import { PlanLimitsService } from '../plan-limits/plan-limits.service';
-import { DiscordLoggerService } from '../../shared/services/discord-logger.service';
 
 export interface ApplyPlanChangeResult {
   unblocked_sales: number;
@@ -1815,7 +1810,6 @@ export class SubscriptionsService {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly planLimits: PlanLimitsService,
-    private readonly discord: DiscordLoggerService,
   ) {}
 
   // TODO(stripe): o handler de customer.subscription.updated também chama este método.
@@ -1830,11 +1824,6 @@ export class SubscriptionsService {
       });
 
     if (error) {
-      this.discord.logApiError({
-        endpoint: 'apply_plan_change',
-        error: error.message,
-        userId,
-      } as any);
       throw new Error(error.message);
     }
 

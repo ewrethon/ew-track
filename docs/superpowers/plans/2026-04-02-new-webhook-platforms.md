@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add 4 new checkout platform webhook integrations (Hubla, CartPanda, GGCheckout, LastLink) to the Sentinela system.
+**Goal:** Add 4 new checkout platform webhook integrations (Hubla, CartPanda, GGCheckout, LastLink) to the Painel de Tracking system.
 
 **Architecture:** Each platform gets its own `@Injectable()` processor following the established pattern (see `balaclava.processor.ts` as reference). All 4 use the async queue. The controller, module, and queue service are updated to register the new platforms. Each platform also gets a documentation file.
 
@@ -218,7 +218,7 @@ export class HublaProcessor {
 
 - [ ] **Step 2: Verify the file compiles**
 
-Run: `cd /Users/matheusvalois/Documents/GitHub/remix-of-sentinel && npx tsc --noEmit --project packages/backend/tsconfig.json 2>&1 | head -20`
+Run: `npx tsc --noEmit --project packages/backend/tsconfig.json 2>&1 | head -20`
 
 Expected: No errors related to `hubla.processor.ts` (module registration errors are expected until Task 5).
 
@@ -427,7 +427,7 @@ export class CartPandaProcessor {
 
 - [ ] **Step 2: Verify the file compiles**
 
-Run: `cd /Users/matheusvalois/Documents/GitHub/remix-of-sentinel && npx tsc --noEmit --project packages/backend/tsconfig.json 2>&1 | head -20`
+Run: `npx tsc --noEmit --project packages/backend/tsconfig.json 2>&1 | head -20`
 
 - [ ] **Step 3: Commit**
 
@@ -630,7 +630,7 @@ export class GGCheckoutProcessor {
 
 - [ ] **Step 2: Verify the file compiles**
 
-Run: `cd /Users/matheusvalois/Documents/GitHub/remix-of-sentinel && npx tsc --noEmit --project packages/backend/tsconfig.json 2>&1 | head -20`
+Run: `npx tsc --noEmit --project packages/backend/tsconfig.json 2>&1 | head -20`
 
 - [ ] **Step 3: Commit**
 
@@ -956,7 +956,7 @@ export class LastLinkProcessor {
 
 - [ ] **Step 2: Verify the file compiles**
 
-Run: `cd /Users/matheusvalois/Documents/GitHub/remix-of-sentinel && npx tsc --noEmit --project packages/backend/tsconfig.json 2>&1 | head -20`
+Run: `npx tsc --noEmit --project packages/backend/tsconfig.json 2>&1 | head -20`
 
 - [ ] **Step 3: Commit**
 
@@ -1119,7 +1119,7 @@ const QUEUED_PLATFORMS = new Set([
 
 - [ ] **Step 4: Verify everything compiles**
 
-Run: `cd /Users/matheusvalois/Documents/GitHub/remix-of-sentinel && npx tsc --noEmit --project packages/backend/tsconfig.json`
+Run: `npx tsc --noEmit --project packages/backend/tsconfig.json`
 
 Expected: No errors.
 
@@ -1703,18 +1703,18 @@ git commit -m "docs: add Hubla, CartPanda, GGCheckout, LastLink to WEBHOOKS.md"
 
 - [ ] **Step 1: Run full TypeScript compilation**
 
-Run: `cd /Users/matheusvalois/Documents/GitHub/remix-of-sentinel && npx tsc --noEmit --project packages/backend/tsconfig.json`
+Run: `npx tsc --noEmit --project packages/backend/tsconfig.json`
 
 Expected: No errors.
 
 - [ ] **Step 2: Run existing tests to ensure no regressions**
 
-Run: `cd /Users/matheusvalois/Documents/GitHub/remix-of-sentinel && npm run test --workspace=packages/backend 2>&1 | tail -30`
+Run: `npm run test --workspace=packages/backend 2>&1 | tail -30`
 
 Expected: All existing tests pass.
 
 - [ ] **Step 3: Run lint**
 
-Run: `cd /Users/matheusvalois/Documents/GitHub/remix-of-sentinel && npm run lint 2>&1 | tail -30`
+Run: `npm run lint 2>&1 | tail -30`
 
 Expected: No new lint errors.

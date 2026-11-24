@@ -1,6 +1,6 @@
-# Documentacao de Funcionalidades — Sentinela
+# Documentacao de Funcionalidades — Painel de Tracking
 
-Documentacao completa de todas as funcionalidades e regras de negocio da plataforma Sentinela.
+Documentacao completa de todas as funcionalidades e regras de negocio da plataforma Painel de Tracking.
 
 ## Como usar esta documentacao
 

@@ -123,7 +123,7 @@ Consequencias:
   identidade do plano no `subscriptions.plan_id` permanece a antiga; o admin
   pode re-executar com seguranca.
 - Cada passo individual e idempotente (UPDATE por ID e seguro de retentar).
-- Erros sao logados via `DiscordLoggerService.logApiError` com contexto
+- Erros sao propagados ao chamador com contexto
   completo (`endpoint`, `userId`, `newPlanId`).
 
 ### 4.3 Colunas relevantes
@@ -157,7 +157,7 @@ Consequencias:
 **`SubscriptionsService.applyPlanChange(userId, newPlanId)`**
 - Implementacao TypeScript pura com queries Supabase diretas (sem RPC).
 - Executa os 7 passos em sequencia (ver secao 4.1).
-- Em erro: loga via `DiscordLoggerService.logApiError` com `{ endpoint, userId, newPlanId, error }` e re-throw.
+- Em erro: re-throw.
 - Em sucesso: chama `PlanLimitsService.invalidate(userId)` e retorna `ApplyPlanChangeResult`.
 - Sem transacao — usa ordenacao segura (subscription/profile update por ultimo).
 
@@ -195,7 +195,6 @@ Apos um trim (disparado pelo admin no backend), o frontend do usuario **nao rece
 | `SubscriptionsService` | Orquestrador | Executa os 7 passos em TypeScript e invalida cache de `PlanLimitsService`. |
 | `PlanLimitsService.invalidate` | Invalidation | Limpa cache por usuario apos trim. |
 | `StripeWebhookService` | Caller | Chama `applyPlanChange` a partir dos eventos `customer.subscription.created/updated/deleted`. |
-| Discord Logs | Observability | Erros de RPC sao logados via `DiscordLoggerService.logApiError`. |
 
 ---
 
@@ -223,7 +222,7 @@ Apos um trim (disparado pelo admin no backend), o frontend do usuario **nao rece
 - [ ] Plano invalido: `applyPlanChange` lanca `'Plan X not found'` e nenhuma escrita ocorreu.
 - [ ] `WorkspaceSwitcher` exibe "Arquivados" com cadeado apos downgrade.
 - [ ] `PlanLimitsService.invalidate` e chamado apos o passo 7 (cache zerado).
-- [ ] Dois admins chamam `applyPlanChange` simultaneamente para o mesmo usuario: sem `FOR UPDATE`, race pode causar double-write — monitorar via Discord log.
+- [ ] Dois admins chamam `applyPlanChange` simultaneamente para o mesmo usuario: sem `FOR UPDATE`, race pode causar double-write.
 
 ---
 

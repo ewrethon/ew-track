@@ -177,4 +177,4 @@ The last two rows are intentional regressions — the old ilike-by-name and camp
 - Single PR covering the service changes, all 13 processor updates, and the test suite.
 - No DB migration.
 - No feature flag.
-- Monitoring: Discord logger already reports `adMatched` per sale — watch the rate before/after deploy.
+- Monitoring: compare the share of sales with `ad_id` matched — watch the rate before/after deploy.

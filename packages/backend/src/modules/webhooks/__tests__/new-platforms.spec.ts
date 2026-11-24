@@ -1,7 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { WebhooksService } from '../webhooks.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 import { SalesService } from '../../sales/sales.service';
 import { HublaProcessor } from '../processors/hubla.processor';
 import { CartPandaProcessor } from '../processors/cartpanda.processor';
@@ -92,7 +91,6 @@ describe('HublaProcessor', () => {
         HublaProcessor,
         { provide: SupabaseService, useValue: { getClient: () => mockClient } },
         { provide: WebhooksService, useValue: mockWS },
-        { provide: DiscordLoggerService, useValue: { logSale: jest.fn(), logRefund: jest.fn(), logError: jest.fn(), logTestIgnored: jest.fn() } },
         { provide: SalesService, useValue: mockSalesService },
       ],
     }).compile();
@@ -291,7 +289,6 @@ describe('CartPandaProcessor', () => {
         CartPandaProcessor,
         { provide: SupabaseService, useValue: { getClient: () => mockClient } },
         { provide: WebhooksService, useValue: mockWS },
-        { provide: DiscordLoggerService, useValue: { logSale: jest.fn(), logRefund: jest.fn(), logError: jest.fn(), logTestIgnored: jest.fn() } },
         { provide: SalesService, useValue: mockSalesService },
       ],
     }).compile();
@@ -457,7 +454,6 @@ describe('GGCheckoutProcessor', () => {
         GGCheckoutProcessor,
         { provide: SupabaseService, useValue: { getClient: () => mockClient } },
         { provide: WebhooksService, useValue: mockWS },
-        { provide: DiscordLoggerService, useValue: { logSale: jest.fn(), logRefund: jest.fn(), logError: jest.fn(), logTestIgnored: jest.fn() } },
         { provide: SalesService, useValue: mockSalesService },
       ],
     }).compile();
@@ -570,7 +566,6 @@ describe('GGCheckoutProcessor', () => {
         GGCheckoutProcessor,
         { provide: SupabaseService, useValue: { getClient: () => mockClient } },
         { provide: WebhooksService, useValue: mockWS },
-        { provide: DiscordLoggerService, useValue: { logSale: jest.fn(), logRefund: jest.fn(), logError: jest.fn(), logTestIgnored: jest.fn() } },
         { provide: SalesService, useValue: mockSalesService },
       ],
     }).compile();
@@ -646,7 +641,6 @@ describe('LastLinkProcessor', () => {
         LastLinkProcessor,
         { provide: SupabaseService, useValue: { getClient: () => mockClient } },
         { provide: WebhooksService, useValue: mockWS },
-        { provide: DiscordLoggerService, useValue: { logSale: jest.fn(), logRefund: jest.fn(), logError: jest.fn(), logTestIgnored: jest.fn() } },
         { provide: SalesService, useValue: mockSalesService },
       ],
     }).compile();

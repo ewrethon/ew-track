@@ -2,7 +2,7 @@
 
 # Monorepo Migration & Supabase Consolidation Plan
 
-**Goal:** Transform the Sentinel project from a single Supabase-based app into a monorepo with a NestJS backend (Fastify adapter) and a React frontend, consolidating two Supabase projects into one.
+**Goal:** Transform the Painel de Tracking project from a single Supabase-based app into a monorepo with a NestJS backend (Fastify adapter) and a React frontend, consolidating two Supabase projects into one.
 
 **Architecture:** The current project uses two Supabase instances (External `picgyetvkjymfrgsjozt` for business data + Cloud `obmkhvzargmcgndaioxb` for workspace/financial data) with 27 Edge Functions in Deno. We consolidate into one Supabase, move all server logic into a NestJS backend with Fastify, and refactor the React frontend to call the backend API instead of Supabase directly. Auth stays in Supabase Auth; the backend validates JWTs via a Guard.
 
@@ -497,7 +497,7 @@ CREATE INDEX IF NOT EXISTS idx_webhook_queue_next_retry ON public.webhook_queue(
 
 - [ ] **Step 2: Verify migration is valid SQL**
 
-Run: `cd /Users/matheusvalois/Documents/GitHub/remix-of-sentinel && cat supabase/migrations/20260330120000_consolidate_cloud_tables.sql | head -5`
+Run: `cat supabase/migrations/20260330120000_consolidate_cloud_tables.sql | head -5`
 Expected: Shows the first lines of the migration file.
 
 - [ ] **Step 3: Commit**
@@ -540,7 +540,7 @@ git commit -m "feat: add migration to consolidate Cloud tables into main Supabas
 
 ```json
 {
-  "name": "sentinel",
+  "name": "painel-tracking",
   "private": true,
   "workspaces": [
     "packages/*"
@@ -548,8 +548,8 @@ git commit -m "feat: add migration to consolidate Cloud tables into main Supabas
   "scripts": {
     "dev": "turbo dev",
     "build": "turbo build",
-    "dev:frontend": "turbo dev --filter=@sentinel/frontend",
-    "dev:backend": "turbo dev --filter=@sentinel/backend",
+    "dev:frontend": "turbo dev --filter=@painel/frontend",
+    "dev:backend": "turbo dev --filter=@painel/backend",
     "lint": "turbo lint",
     "test": "turbo test"
   },
@@ -620,11 +620,11 @@ mv eslint.config.js packages/frontend/
 
 - [ ] **Step 5: Create packages/frontend/package.json**
 
-Take the current root `package.json` dependencies and scripts, rename to `@sentinel/frontend`:
+Take the current root `package.json` dependencies and scripts, rename to `@painel/frontend`:
 
 ```json
 {
-  "name": "@sentinel/frontend",
+  "name": "@painel/frontend",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -736,7 +736,7 @@ Note: `tsconfig.app.json` and `tsconfig.node.json` were already moved in Step 4.
 
 ```json
 {
-  "name": "@sentinel/backend",
+  "name": "@painel/backend",
   "private": true,
   "version": "0.0.0",
   "scripts": {
@@ -910,7 +910,6 @@ CMD ["node", "dist/main"]
 - [ ] **Step 14: Install dependencies and verify**
 
 ```bash
-cd /Users/matheusvalois/Documents/GitHub/remix-of-sentinel
 rm -f package-lock.json bun.lock
 npm install
 ```
@@ -3275,9 +3274,9 @@ export class EmailService {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: 'Sentinela <noreply@sentinela.app>',
+        from: 'Painel de Tracking <noreply@seudominio.com.br>',
         to: email,
-        subject: 'Bem-vindo ao Sentinela!',
+        subject: 'Bem-vindo ao Painel de Tracking!',
         html: `<p>Seu acesso foi criado. Email: ${email}, Senha: ${password}</p>`,
       }),
     });
@@ -3857,7 +3856,6 @@ VITE_API_URL=http://localhost:3001/api
 - [ ] **Step 4: Verify turbo dev starts both services**
 
 ```bash
-cd /Users/matheusvalois/Documents/GitHub/remix-of-sentinel
 npm run dev
 ```
 

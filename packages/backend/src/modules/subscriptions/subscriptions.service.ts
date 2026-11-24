@@ -2,7 +2,6 @@
 import { Injectable } from '@nestjs/common';
 import { SupabaseService } from '../../shared/services/supabase.service';
 import { PlanLimitsService } from '../plan-limits/plan-limits.service';
-import { DiscordLoggerService } from '../../shared/services/discord-logger.service';
 
 export interface ApplyPlanChangeResult {
   unblocked_sales: number;
@@ -50,7 +49,6 @@ export class SubscriptionsService {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly planLimits: PlanLimitsService,
-    private readonly discord: DiscordLoggerService,
   ) {}
 
   async applyPlanChange(
@@ -58,17 +56,7 @@ export class SubscriptionsService {
     newPlanId: string,
     options: ApplyPlanChangeOptions = {},
   ): Promise<ApplyPlanChangeResult> {
-    try {
-      return await this.runApplyPlanChange(userId, newPlanId, options);
-    } catch (error) {
-      this.discord.logApiError({
-        endpoint: 'applyPlanChange',
-        userId,
-        newPlanId,
-        error,
-      } as any);
-      throw error;
-    }
+    return this.runApplyPlanChange(userId, newPlanId, options);
   }
 
   private async runApplyPlanChange(

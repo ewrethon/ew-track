@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-const STORAGE_KEY = 'sentinel_dashboard_privacy';
+const STORAGE_KEY = 'painel_dashboard_privacy';
 
 export function usePrivacyMode() {
   const [isHidden, setIsHidden] = useState<boolean>(() => {

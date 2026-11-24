@@ -24,7 +24,7 @@
 - **Create:** `modules/automation-rules/rule-scheduler.service.ts` — Cron job (every minute)
 - **Create:** `modules/automation-rules/rule-evaluator.service.ts` — Live metric evaluation
 - **Create:** `modules/automation-rules/rule-executor.service.ts` — Action execution
-- **Create:** `modules/automation-rules/rule-notifier.service.ts` — Discord + execution log
+- **Create:** `modules/automation-rules/rule-notifier.service.ts` — execution log
 - **Create:** `modules/automation-rules/dto/create-rule.dto.ts` — Validation DTO
 - **Create:** `modules/automation-rules/dto/update-rule.dto.ts` — Validation DTO
 - **Modify:** `app.module.ts:16-38` — Add AutomationRulesModule import
@@ -1363,14 +1363,10 @@ interface ExecutionLogEntry {
 @Injectable()
 export class RuleNotifierService {
   private readonly logger = new Logger(RuleNotifierService.name);
-  private readonly discordWebhookUrl: string | undefined;
 
   constructor(
     private readonly supabase: SupabaseService,
-    private readonly config: ConfigService,
-  ) {
-    this.discordWebhookUrl = this.config.get<string>('DISCORD_RULES_WEBHOOK_URL');
-  }
+  ) {}
 
   async notify(
     ruleId: string,
@@ -1379,10 +1375,7 @@ export class RuleNotifierService {
     results: ExecutionResult[],
     metricsSnapshots: Map<string, Record<string, number>>,
   ): Promise<void> {
-    await Promise.allSettled([
-      this.saveExecutionLogs(ruleId, workspaceId, results, metricsSnapshots),
-      this.sendDiscordNotification(ruleName, results),
-    ]);
+    await this.saveExecutionLogs(ruleId, workspaceId, results, metricsSnapshots);
   }
 
   private async saveExecutionLogs(
@@ -1414,40 +1407,6 @@ export class RuleNotifierService {
     }
   }
 
-  private async sendDiscordNotification(ruleName: string, results: ExecutionResult[]): Promise<void> {
-    if (!this.discordWebhookUrl || results.length === 0) return;
-
-    const successCount = results.filter((r) => r.status === 'success').length;
-    const errorCount = results.filter((r) => r.status === 'error').length;
-
-    const lines = results.slice(0, 10).map((r) => {
-      const icon = r.status === 'success' ? '✅' : '❌';
-      const detail = r.status === 'error' ? `Erro: ${r.errorMessage}` : `Ação: ${r.actionTaken}`;
-      return `${icon} **${r.entityName}** — ${detail}`;
-    });
-
-    const content = [
-      `📋 **Regra Executada:** ${ruleName}`,
-      `🎯 Entidades afetadas: ${results.length} (${successCount} sucesso, ${errorCount} erro)`,
-      '',
-      ...lines,
-      results.length > 10 ? `\n... e mais ${results.length - 10} entidades` : '',
-    ].join('\n');
-
-    try {
-      const response = await fetch(this.discordWebhookUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content }),
-      });
-
-      if (!response.ok) {
-        this.logger.warn(`Discord webhook returned ${response.status}`);
-      }
-    } catch (error) {
-      this.logger.warn(`Discord notification failed: ${(error as Error).message}`);
-    }
-  }
 }
 ```
 
@@ -1455,7 +1414,7 @@ export class RuleNotifierService {
 
 ```bash
 git add packages/backend/src/modules/automation-rules/rule-notifier.service.ts
-git commit -m "feat(backend): add RuleNotifierService with execution logs and Discord webhook"
+git commit -m "feat(backend): add RuleNotifierService with execution logs"
 ```
 
 ---

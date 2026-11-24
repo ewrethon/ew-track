@@ -367,7 +367,7 @@ Budget adjustments support safety limits: a minimum floor prevents budgets from 
 
 ### Notifications
 
-After each rule execution cycle, `RuleNotifierService` sends a Discord webhook notification summarizing the actions taken. Notifications are sent only when at least one action was executed in the cycle. The Discord webhook URL is configured per workspace (or globally via environment variable).
+After each rule execution cycle, `RuleNotifierService` saves one execution log row per entity acted upon (see Execution Audit below).
 
 ### Execution Audit
 

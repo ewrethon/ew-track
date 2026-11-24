@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Harden security and optimize performance across the Sentinela monorepo without changing business logic.
+**Goal:** Harden security and optimize performance across the Painel de Tracking monorepo without changing business logic.
 
 **Architecture:** Five sequential phases — critical security (DTOs, ownership, webhook auth), medium security (rate limiting, headers, health check), backend performance (explicit selects, N+1 fixes, async webhooks, caching), frontend performance (staleTime, debounce, memoization, chunks), and database performance (indexes, BRIN, cursor pagination).
 

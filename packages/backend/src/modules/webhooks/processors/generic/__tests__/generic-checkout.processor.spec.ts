@@ -48,14 +48,12 @@ function build(opts: { integration?: any; existingSale?: any } = {}) {
     matchAndUpdateSale: jest.fn().mockResolvedValue(undefined),
     findAndRefundOriginalSale: jest.fn().mockResolvedValue(null),
   };
-  const discord = { logSale: jest.fn(), logError: jest.fn() };
   const processor = new GenericCheckoutProcessor(
     { getClient: () => ({ from }) } as any,
     webhooks as any,
-    discord as any,
     sales as any,
   );
-  return { processor, sales, webhooks, discord, updates };
+  return { processor, sales, webhooks, updates };
 }
 
 describe('GenericCheckoutProcessor', () => {
@@ -67,10 +65,10 @@ describe('GenericCheckoutProcessor', () => {
   });
 
   it('token que nao bate com integracao ativa responde 401', async () => {
-    const { processor, discord } = build({ integration: null });
+    const { processor, sales } = build({ integration: null });
     const r = await processor.process('yampi', YAMPI_PAID, null, { token: 'errado' });
     expect(r.status).toBe(401);
-    expect(discord.logError).toHaveBeenCalled();
+    expect(sales.upsertFromWebhook).not.toHaveBeenCalled();
   });
 
   it('token da URL vence um campo "token" que venha no corpo da plataforma', async () => {

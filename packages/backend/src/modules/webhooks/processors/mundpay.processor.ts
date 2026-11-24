@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { WebhooksService } from '../webhooks.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 import { SalesService } from '../../sales/sales.service';
 
 const APPROVED_EVENTS = new Set(['order.paid']);
@@ -18,7 +17,7 @@ const STATUS_TO_EVENT: Record<string, string> = {
 /**
  * Mundpay does not allow custom headers in its webhook configuration UI —
  * authentication is done via a `?token=...` query param on the webhook URL.
- * The user generates a token in the Sentinela UI and pastes the full URL
+ * The user generates a token in the Painel de Tracking UI and pastes the full URL
  * (with token appended) into the Mundpay webhook URL field.
  *
  * Security note: query-param tokens are visible in HTTP access logs. The user
@@ -31,7 +30,6 @@ export class MundpayProcessor {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly webhooksService: WebhooksService,
-    private readonly discordLogger: DiscordLoggerService,
     private readonly salesService: SalesService,
   ) {}
 
@@ -85,12 +83,6 @@ export class MundpayProcessor {
       .maybeSingle();
 
     if (integrationError || !integration) {
-      this.discordLogger.logError('mundpay', {
-        errorType: 'token_invalid',
-        message: 'Token não corresponde a nenhuma integração ativa',
-        suggestion: 'Verificar com o usuário se o token está correto na URL',
-        tokenPartial: token ? token.slice(-4) : null,
-      });
       return {
         status: 401,
         body: { error: 'Invalid token or integration not found' },
@@ -224,19 +216,6 @@ export class MundpayProcessor {
         }
       }
 
-      this.discordLogger.logRefund('mundpay', {
-        amount,
-        customerName: customer.name || null,
-        customerEmail: customer.email || null,
-        productName,
-        paymentMethod: payload.payment_method || 'unknown',
-        adMatched: !!adId,
-        utmSource,
-        utmMedium,
-        utmCampaign,
-        utmContent,
-        utmTerm,
-      });
       await supabaseAdmin
         .from('checkout_integrations')
         .update({ last_webhook_at: new Date().toISOString() })
@@ -254,20 +233,6 @@ export class MundpayProcessor {
         utmTerm,
       });
     }
-
-    this.discordLogger.logSale('mundpay', {
-      amount,
-      customerName: customer.name || null,
-      customerEmail: customer.email || null,
-      productName,
-      paymentMethod: payload.payment_method || 'unknown',
-      adMatched: !!adId,
-      utmSource,
-      utmMedium,
-      utmCampaign,
-      utmContent,
-      utmTerm,
-    });
 
     await supabaseAdmin
       .from('checkout_integrations')

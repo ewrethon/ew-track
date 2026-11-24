@@ -2,7 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { WebhooksService } from '../webhooks.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 import {
   getExchangeRate,
   convertToBRL,
@@ -16,7 +15,6 @@ export class KiwifyProcessor {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly webhooksService: WebhooksService,
-    private readonly discordLogger: DiscordLoggerService,
     private readonly salesService: SalesService,
   ) {}
 
@@ -105,12 +103,6 @@ export class KiwifyProcessor {
 
     if (!matchedIntegration) {
       this.logger.log('No signature match. Received: ' + receivedSignature);
-      this.discordLogger.logError('kiwify', {
-        errorType: 'token_invalid',
-        message: 'Token não corresponde a nenhuma integração ativa',
-        suggestion: 'Verificar com o usuário se o token está correto',
-        tokenPartial: receivedSignature ? receivedSignature.slice(-4) : null,
-      });
       return { status: 401, body: { error: 'Invalid signature' } };
     }
 
@@ -209,15 +201,6 @@ export class KiwifyProcessor {
         .eq('id', matchedIntegration.id);
 
       if (fallbackResult) {
-        this.discordLogger.logRefund('kiwify', {
-          amount: 0,
-          customerName: customer.full_name || customer.name || null,
-          customerEmail,
-          productName,
-          paymentMethod: kiwifyBody.payment_method || null,
-          adMatched: false,
-          utmSource: null, utmMedium: null, utmCampaign: null, utmContent: null, utmTerm: null,
-        });
         return { status: 200, body: { success: true, action: 'refunded_via_fallback', sale_id: fallbackResult.id } };
       }
 
@@ -376,21 +359,6 @@ export class KiwifyProcessor {
         utmContent,
         utmTerm,
       });
-    }
-
-    const logData = {
-      amount: Number(amount),
-      customerName: customer.full_name || customer.name || null,
-      customerEmail: customer.email || null,
-      productName: product.product_name || product.name || kiwifyBody.product_name || null,
-      paymentMethod: kiwifyBody.payment_method || null,
-      adMatched: !!adId,
-      utmSource, utmMedium, utmCampaign, utmContent, utmTerm,
-    };
-    if (status === 'approved') {
-      this.discordLogger.logSale('kiwify', logData);
-    } else {
-      this.discordLogger.logRefund('kiwify', logData);
     }
 
     await supabaseAdmin

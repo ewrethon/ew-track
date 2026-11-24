@@ -189,7 +189,7 @@ export class TrackingCollectController {
   ping(@Res() res: FastifyReply): void {
     res.header('Access-Control-Allow-Origin', '*');
     res.header('Cache-Control', 'no-store');
-    res.status(200).send({ ok: true, service: 'sentinela-tracking' });
+    res.status(200).send({ ok: true, service: 'painel-tracking' });
   }
 
   private webEvents(

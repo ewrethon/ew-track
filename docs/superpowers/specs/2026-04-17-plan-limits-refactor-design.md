@@ -3,7 +3,7 @@
 **Data:** 2026-04-17
 **Status:** Aprovado para implementação
 **Autor:** Matheus Valois (com assistência de Claude)
-**Escopo:** Reescrever o sistema de limites de planos do Sentinela para suportar 5 planos com enforcement real no backend, ciclo de assinatura preparado para Stripe, overage billing e downgrade com auto-trim.
+**Escopo:** Reescrever o sistema de limites de planos do Painel de Tracking para suportar 5 planos com enforcement real no backend, ciclo de assinatura preparado para Stripe, overage billing e downgrade com auto-trim.
 
 ---
 
@@ -285,7 +285,7 @@ Frontend trata HTTP 402 via interceptor global.
 ### 3.5 Comportamento em falha de leitura
 
 - **Assertions** (`assertCan*`) em falha: lança `ServiceUnavailableException` (HTTP 503). Usuário tenta de novo.
-- **`checkSaleAcceptance`** em falha: retorna `{ allowed: true, blocked_by_limit: false, overage: false }` (fail-open) e grava `discord-log` com severidade alta. Não perdemos vendas por falha de infra.
+- **`checkSaleAcceptance`** em falha: retorna `{ allowed: true, blocked_by_limit: false, overage: false }` (fail-open) e loga erro no servidor. Não perdemos vendas por falha de infra.
 
 ---
 
@@ -456,7 +456,6 @@ async applyPlanChange(userId: string, newPlanId: string): Promise<void> {
 
     // 5. Invalida cache e registra log
     await this.planLimits.invalidate(userId);
-    await this.discord.log('plan_change', { userId, oldPlan: oldPlan.plan, newPlan: newPlan.plan, ... });
   });
 }
 ```
@@ -595,8 +594,8 @@ Checklist que o plano de implementação vai detalhar:
 |---|---|
 | Downtime da RENAME em `plan_rules` em produção | RENAME em Postgres é metadata-only (rápido). Schedule em janela baixa, mas deploy coordenado backend+frontend resolve qualquer race. |
 | Adicionar `blocked_by_limit` em `sales` (tabela grande) bloqueia writes | Coluna com DEFAULT false é fast path (metadata); index criado `CONCURRENTLY`. |
-| Fail-open em `checkSaleAcceptance` pode gastar cota silenciosamente | Discord-log com severidade alta + alertas, permite reconciliar depois. |
-| Bug no auto-trim arquiva workspace errado | Ação é soft (archived_at), reversível. Log detalhado com `discord-log` mostra o que foi feito. |
+| Fail-open em `checkSaleAcceptance` pode gastar cota silenciosamente | Log de erro no servidor, permite reconciliar depois. |
+| Bug no auto-trim arquiva workspace errado | Ação é soft (archived_at), reversível. |
 | Stripe não integrada ainda, subscription period pode "expirar" | `current_period_end` é só informativo durante interino; nada usa ele como gatilho. Contagem de vendas usa a janela `[current_period_start, now())` enquanto `current_period_end` não for renovado. |
 
 ---

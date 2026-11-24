@@ -2,7 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { StripeOverageService } from './stripe-overage.service';
 import { SupabaseService } from '../../shared/services/supabase.service';
-import { DiscordLoggerService } from '../../shared/services/discord-logger.service';
 
 const HIGH_PENDING_THRESHOLD = 100;
 const PENDING_BATCH_LIMIT = 500;
@@ -15,7 +14,6 @@ export class StripeOverageReconciliationCron {
   constructor(
     private readonly stripeOverage: StripeOverageService,
     private readonly supabase: SupabaseService,
-    private readonly discord: DiscordLoggerService,
   ) {}
 
   @Cron('0 */6 * * *')
@@ -47,10 +45,7 @@ export class StripeOverageReconciliationCron {
     }
 
     if (count > HIGH_PENDING_THRESHOLD) {
-      this.discord.logApiError({
-        endpoint: 'overage-reconciliation',
-        error: `High pending count: ${count} overage events unreported`,
-      } as any);
+      this.logger.warn(`High pending count: ${count} overage events unreported`);
     }
   }
 }

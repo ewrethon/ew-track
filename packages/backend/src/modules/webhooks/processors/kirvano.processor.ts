@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { WebhooksService } from '../webhooks.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 import { SalesService } from '../../sales/sales.service';
 
 @Injectable()
@@ -11,7 +10,6 @@ export class KirvanoProcessor {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly webhooksService: WebhooksService,
-    private readonly discordLogger: DiscordLoggerService,
     private readonly salesService: SalesService,
   ) {}
 
@@ -48,12 +46,6 @@ export class KirvanoProcessor {
       .maybeSingle();
 
     if (integrationError || !integration) {
-      this.discordLogger.logError('kirvano', {
-        errorType: 'token_invalid',
-        message: 'Token não corresponde a nenhuma integração ativa',
-        suggestion: 'Verificar com o usuário se o token está correto',
-        tokenPartial: authToken ? authToken.slice(-4) : null,
-      });
       return {
         status: 401,
         body: { error: 'Invalid token or integration not found' },
@@ -128,15 +120,6 @@ export class KirvanoProcessor {
         .eq('id', integration.id);
 
       if (fallbackResult) {
-        this.discordLogger.logRefund('kirvano', {
-          amount: 0,
-          customerName: customer.name || customer.full_name || null,
-          customerEmail: customer.email || null,
-          productName: product.name || sale.product_name || null,
-          paymentMethod: sale.payment_method || body.payment_method || null,
-          adMatched: false,
-          utmSource: null, utmMedium: null, utmCampaign: null, utmContent: null, utmTerm: null,
-        });
         return { status: 200, body: { success: true, action: 'refunded_via_fallback', sale_id: fallbackResult.id } };
       }
 
@@ -204,21 +187,6 @@ export class KirvanoProcessor {
         utmContent,
         utmTerm,
       });
-    }
-
-    const logData = {
-      amount: Number(amount),
-      customerName: customer.name || customer.full_name || null,
-      customerEmail: customer.email || null,
-      productName: product.name || sale.product_name || null,
-      paymentMethod: sale.payment_method || body.payment_method || null,
-      adMatched: !!adId,
-      utmSource, utmMedium, utmCampaign, utmContent, utmTerm,
-    };
-    if (status === 'approved') {
-      this.discordLogger.logSale('kirvano', logData);
-    } else {
-      this.discordLogger.logRefund('kirvano', logData);
     }
 
     await supabaseAdmin

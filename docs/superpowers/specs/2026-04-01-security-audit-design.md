@@ -8,7 +8,7 @@
 
 ## 1. Objetivo
 
-Executar auditoria de segurança completa do Sentinela, cobrindo 13 categorias de ataque, com testes automatizados contra o backend local e Supabase real. Gerar relatório PASS/FAIL, depois corrigir as vulnerabilidades encontradas e re-testar.
+Executar auditoria de segurança completa do Painel de Tracking, cobrindo 13 categorias de ataque, com testes automatizados contra o backend local e Supabase real. Gerar relatório PASS/FAIL, depois corrigir as vulnerabilidades encontradas e re-testar.
 
 ## 2. Decisões de Design
 

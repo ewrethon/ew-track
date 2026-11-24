@@ -2,7 +2,7 @@
 
 ## 1. Proposito
 
-A pagina de Integracoes e o hub central onde o usuario configura todas as conexoes externas necessarias para o funcionamento da plataforma Sentinela. Ela organiza as integracoes em tres secoes: conexao com contas de anuncios do Facebook, configuracao de plataformas de checkout (webhooks), e mapeamento de produtos para workspaces. Adicionalmente, o usuario pode configurar o agendamento de sincronizacao automatica dos dados do Facebook Ads.
+A pagina de Integracoes e o hub central onde o usuario configura todas as conexoes externas necessarias para o funcionamento da plataforma Painel de Tracking. Ela organiza as integracoes em tres secoes: conexao com contas de anuncios do Facebook, configuracao de plataformas de checkout (webhooks), e mapeamento de produtos para workspaces. Adicionalmente, o usuario pode configurar o agendamento de sincronizacao automatica dos dados do Facebook Ads.
 
 ---
 
@@ -282,4 +282,4 @@ Estado de filtro por workspace (via WorkspaceContext):
 | Q02 | Refresh automatico do token Facebook | Tokens de acesso expiram. Nao ha renovacao automatica; o usuario precisa atualizar manualmente |
 | Q03 | Mapeamento de produtos automatico | Atualmente o mapeamento e manual. Uma sugestao automatica baseada em vendas ja recebidas simplificaria o processo |
 | Q04 | Sync logs na pagina de integracoes | Os sync_logs sao buscados via API mas a exibicao na UI pode nao estar completamente implementada |
-| Q05 | Webhook URL por ambiente | A URL de webhook usa dominio fixo (`api.sentinelatracker.com.br`). Em ambientes de desenvolvimento, o usuario nao consegue testar webhooks localmente |
+| Q05 | Webhook URL por ambiente | A URL de webhook usa a origem em que o painel esta aberto. Em desenvolvimento ela aponta para localhost, que as plataformas de checkout nao alcancam |

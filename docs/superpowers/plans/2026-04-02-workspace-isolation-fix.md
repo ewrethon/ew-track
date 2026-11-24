@@ -509,7 +509,7 @@ git commit -m "fix(frontend): send workspace_id in sync schedule queries"
 - [ ] **Step 1: Run the build to catch type errors**
 
 ```bash
-cd /Users/matheusvalois/Documents/GitHub/remix-of-sentinel && npm run build
+npm run build
 ```
 
 Expected: Build passes for both frontend and backend.

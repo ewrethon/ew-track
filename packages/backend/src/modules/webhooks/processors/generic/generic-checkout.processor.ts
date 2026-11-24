@@ -1,6 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../../../shared/services/supabase.service';
-import { DiscordLoggerService } from '../../../../shared/services/discord-logger.service';
 import { SalesService } from '../../../sales/sales.service';
 import { WebhooksService } from '../../webhooks.service';
 import { CHECKOUT_SPECS } from './checkout-specs';
@@ -41,7 +40,6 @@ export class GenericCheckoutProcessor {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly webhooksService: WebhooksService,
-    private readonly discordLogger: DiscordLoggerService,
     private readonly salesService: SalesService,
   ) {}
 
@@ -78,12 +76,6 @@ export class GenericCheckoutProcessor {
       .maybeSingle();
 
     if (!integration) {
-      this.discordLogger.logError(platform, {
-        errorType: 'token_invalid',
-        message: 'Token não corresponde a nenhuma integração ativa',
-        suggestion: 'Conferir se a URL colada na plataforma tem o ?token= do painel',
-        tokenPartial: token.slice(-4),
-      });
       return { status: 401, body: { error: 'Invalid token or integration not found' } };
     }
 
@@ -163,20 +155,6 @@ export class GenericCheckoutProcessor {
         utmTerm: parsed.utmTerm,
       });
     }
-
-    this.discordLogger.logSale(platform, {
-      amount,
-      customerName: parsed.customerName,
-      customerEmail: parsed.customerEmail,
-      productName: parsed.productName,
-      paymentMethod: parsed.paymentMethod,
-      adMatched: !!adId,
-      utmSource: parsed.utmSource,
-      utmMedium: parsed.utmMedium,
-      utmCampaign: parsed.utmCampaign,
-      utmContent: parsed.utmContent,
-      utmTerm: parsed.utmTerm,
-    });
 
     await touch();
     return { status: 200, body: { success: true, sale_id: sale?.id, status: 'approved' } };

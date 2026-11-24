@@ -137,7 +137,7 @@ async function loadPlans(): Promise<Record<string, PlanRow>> {
 // ---------------------------------------------------------------------------
 
 async function createTestUser(): Promise<{ userId: string; email: string }> {
-  const email = `sentinela-e2e-${Date.now()}@example.com`;
+  const email = `e2e-${Date.now()}@example.com`;
   const { data, error } = await sb.auth.admin.createUser({
     email,
     password: 'TestPass123!',
@@ -981,8 +981,8 @@ async function scenarioM(plans: Record<string, PlanRow>): Promise<void> {
   // failing-card PaymentMethod ID that varies by Stripe API version. Gate
   // the entire setup — including clock/customer creation — behind the env
   // var so the default test run doesn't create orphaned Stripe resources.
-  if (process.env.SENTINELA_TEST_CLOCK_M !== '1') {
-    info('M: skipped — set SENTINELA_TEST_CLOCK_M=1 to run the full 3-retry clock advance');
+  if (process.env.STRIPE_TEST_CLOCK_M !== '1') {
+    info('M: skipped — set STRIPE_TEST_CLOCK_M=1 to run the full 3-retry clock advance');
     ok('M: scaffolded (gated off)');
     return;
   }
@@ -990,7 +990,7 @@ async function scenarioM(plans: Record<string, PlanRow>): Promise<void> {
   // Create test clock at the current time.
   const clock = await stripe.testHelpers.testClocks.create({
     frozen_time: Math.floor(Date.now() / 1000),
-    name: `sentinela-e2e-M-${Date.now()}`,
+    name: `e2e-M-${Date.now()}`,
   });
   info(`M: created test clock ${clock.id}`);
 
@@ -1249,7 +1249,7 @@ async function cleanup(userId: string, customerId: string | null): Promise<void>
 
 async function main(): Promise<void> {
   console.log(`\n${BOLD}╔════════════════════════════════════════════════════════════════╗${RESET}`);
-  console.log(`${BOLD}║    Sentinela × Stripe — Real Scenario Suite (live webhooks)    ║${RESET}`);
+  console.log(`${BOLD}║    Painel de Tracking × Stripe — Real Scenario Suite (live webhooks)    ║${RESET}`);
   console.log(`${BOLD}╚════════════════════════════════════════════════════════════════╝${RESET}`);
 
   // Sanity: backend up, stripe CLI forwarding

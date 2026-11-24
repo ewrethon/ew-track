@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { WebhooksService } from '../webhooks.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 import {
   normalizeState,
   normalizeCity,
@@ -28,7 +27,6 @@ export class GuruProcessor {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly webhooksService: WebhooksService,
-    private readonly discordLogger: DiscordLoggerService,
     private readonly salesService: SalesService,
   ) {}
 
@@ -77,12 +75,6 @@ export class GuruProcessor {
       .maybeSingle();
 
     if (intErr || !integration) {
-      this.discordLogger.logError('guru', {
-        errorType: 'token_invalid',
-        message: 'Token não corresponde a nenhuma integração ativa',
-        suggestion: 'Verificar com o usuário se o token está correto',
-        tokenPartial: token ? token.slice(-4) : null,
-      });
       return {
         status: 401,
         body: { error: 'Invalid token or integration not found' },
@@ -138,15 +130,6 @@ export class GuruProcessor {
         .eq('id', integrationId);
 
       if (fallbackResult) {
-        this.discordLogger.logRefund('guru', {
-          amount: 0,
-          customerName: contact.name || null,
-          customerEmail: contact.email || null,
-          productName: product.name || null,
-          paymentMethod: null,
-          adMatched: false,
-          utmSource: null, utmMedium: null, utmCampaign: null, utmContent: null, utmTerm: null,
-        });
         return { status: 200, body: { success: true, action: 'refunded_via_fallback', sale_id: fallbackResult.id } };
       }
 
@@ -245,22 +228,6 @@ export class GuruProcessor {
         adSetFbId,
         campaignFbId,
       });
-    }
-
-    // Discord log
-    const logData = {
-      amount,
-      customerName: contact.name || null,
-      customerEmail: contact.email || null,
-      productName: product.name || null,
-      paymentMethod: payment.method || null,
-      adMatched: !!adId,
-      utmSource, utmMedium, utmCampaign, utmContent, utmTerm,
-    };
-    if (status === 'approved') {
-      this.discordLogger.logSale('guru', logData);
-    } else if (status === 'refunded') {
-      this.discordLogger.logRefund('guru', logData);
     }
 
     await supabaseAdmin

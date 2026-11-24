@@ -21,13 +21,11 @@ Unificar Perfil + Segurança em uma única aba "Perfil" estilo **ficha de inform
 - **Documento** (CPF ↔ CNPJ, com sincronização imediata na Stripe)
 - **Senha** (apenas nova + confirmação, sem pedir senha atual)
 
-Toda alteração — sucesso ou erro — gera um log estruturado no Discord, num canal interno dedicado.
 
 ## 3. Não-objetivos
 
 - Reformular as abas Plano e Custos.
 - Implementar foto de perfil real (botão "Alterar foto" continua presente, mas apenas como placeholder visual).
-- Criar tela de auditoria/histórico de mudanças no app (somente log Discord).
 - Adicionar verificação 2FA ou re-autenticação por senha no modal de e-mail.
 - Criar rotina assíncrona de retry/ressincronização Stripe.
 - Adicionar rate-limit por usuário nos endpoints `/me/*`.
@@ -41,7 +39,6 @@ Toda alteração — sucesso ou erro — gera um log estruturado no Discord, num
 | Campos editáveis individualmente? | **Sim** — view por padrão, edit inline ao clicar Editar; um item por vez |
 | E-mail tem confirmação? | **Sim, via modal** — após confirmar, sistema atualiza tudo e desloga o usuário, redirecionando para `/login` |
 | Documento sincroniza com Stripe? | **Sim, imediatamente** — DB → Stripe (best-effort) na mesma request |
-| Logs Discord em sucesso e erro | **Sim** — canal único `accountChanges` com embeds verde (sucesso) ou vermelho (erro) |
 | Mascaramento de CPF/CNPJ no log | **Não** — log completo (canal admin interno) |
 
 ## 5. Frontend — UX e fluxos
@@ -136,8 +133,7 @@ Todos os endpoints abaixo são **autenticados** (`@UseGuards(AuthGuard)` que já
 ```
 
 1. Atualiza `profiles.name`.
-2. `logAccountChangeSuccess({ field: 'name', before, after })`.
-3. Retorna `{ name }`.
+2. Retorna `{ name }`.
 
 ### 6.2. `PATCH /me/tax-id`
 
@@ -147,7 +143,7 @@ Todos os endpoints abaixo são **autenticados** (`@UseGuards(AuthGuard)` que já
 
 1. Validar com `isValidTaxId(type, value)` de `shared/helpers/tax-id.ts` → 400 se inválido.
 2. Normalizar para dígitos (`stripDigits`).
-3. **Idempotência**: se valor atual no `profiles` já bate (mesmo type e mesmo value), retorna 200 sem efeito colateral e sem logar Discord.
+3. **Idempotência**: se valor atual no `profiles` já bate (mesmo type e mesmo value), retorna 200 sem efeito colateral.
 4. `SELECT user_id, cpf, cnpj FROM profiles WHERE user_id = $1 FOR UPDATE` (serializa PATCHs paralelos).
 5. `UPDATE profiles SET cpf = ?, cnpj = NULL` (se type=cpf) ou inverso. Captura erro de conflito de partial unique index → 409.
 6. Carregar `subscriptions.stripe_customer_id`.
@@ -157,9 +153,8 @@ Todos os endpoints abaixo são **autenticados** (`@UseGuards(AuthGuard)` que já
      - Para cada tax_id retornado com `type in ('br_cpf', 'br_cnpj')`: `stripe.customers.taxIds.del(customerId, taxIdId)`.
      - `stripe.customers.taxIds.create(customerId, { type: 'br_cpf' | 'br_cnpj', value })`.
      - `stripe.customers.update(customerId, { metadata: { cpf, cnpj } })` para manter o metadata coerente.
-7. Falha em qualquer chamada Stripe: log warning no servidor (Logger Nest), mas **resposta 200** com `stripeSynced: false`. O frontend exibe "Documento atualizado (sincronização externa pendente)". Não dispara `logAccountChangeError` Discord — isso seria duplicação, já que o passo 8 emite o embed de sucesso com `⚠️ Stripe pendente` no próprio campo.
-8. `logAccountChangeSuccess({ field: 'tax_id', before, after, stripeSynced })`.
-9. Retorna `{ type, value, stripeSynced }`.
+7. Falha em qualquer chamada Stripe: log warning no servidor (Logger Nest), mas **resposta 200** com `stripeSynced: false`. O frontend exibe "Documento atualizado (sincronização externa pendente)".
+8. Retorna `{ type, value, stripeSynced }`.
 
 ### 6.3. `PATCH /me/email`
 
@@ -170,13 +165,12 @@ Todos os endpoints abaixo são **autenticados** (`@UseGuards(AuthGuard)` que já
 Sequência (ordem importa — abortar a primeira falha não-recuperável):
 
 1. Validar formato (`@IsEmail`).
-2. **Duplicidade**: `auth.admin.listUsers({ email })` ou query em `profiles.email`. Se outro usuário já tem esse e-mail (não o próprio): 409. Se for o próprio (mesmo e-mail), retorna 200 sem efeito (idempotente, sem logar Discord).
-3. **Auth**: `supabase.auth.admin.updateUserById(userId, { email, email_confirm: true })`. O `email_confirm: true` evita o fluxo de double-confirm do Supabase (já fizemos a confirmação via modal). Falha aqui aborta tudo → 500 + log Discord erro.
-4. **DB**: `UPDATE profiles SET email = ? WHERE user_id = ?`. Falha aqui é incomum (race com trigger da seção 7). Se falhar, log Discord erro mas continua (Auth já mudou; trigger AFTER UPDATE em `auth.users` da seção 7 já cobre).
-5. **Stripe** (best-effort): se há `stripe_customer_id`, `stripe.customers.update(customerId, { email })`. Falha aqui: log warning no servidor (Logger Nest), mas **não aborta** — resposta tem `stripeSynced: false` e o embed de sucesso (passo 7) representa o estado com `⚠️ Stripe pendente`. Sem chamada a `logAccountChangeError` (evita duplicação).
+2. **Duplicidade**: `auth.admin.listUsers({ email })` ou query em `profiles.email`. Se outro usuário já tem esse e-mail (não o próprio): 409. Se for o próprio (mesmo e-mail), retorna 200 sem efeito (idempotente).
+3. **Auth**: `supabase.auth.admin.updateUserById(userId, { email, email_confirm: true })`. O `email_confirm: true` evita o fluxo de double-confirm do Supabase (já fizemos a confirmação via modal). Falha aqui aborta tudo → 500.
+4. **DB**: `UPDATE profiles SET email = ? WHERE user_id = ?`. Falha aqui é incomum (race com trigger da seção 7). Se falhar, loga erro no servidor mas continua (Auth já mudou; trigger AFTER UPDATE em `auth.users` da seção 7 já cobre).
+5. **Stripe** (best-effort): se há `stripe_customer_id`, `stripe.customers.update(customerId, { email })`. Falha aqui: log warning no servidor (Logger Nest), mas **não aborta** — resposta tem `stripeSynced: false`.
 6. **Revoke sessions**: `supabase.auth.admin.signOut(userId, 'global')`. Invalida todos refresh tokens. Falha aqui é loggada mas não aborta — frontend faz signOut local mesmo assim.
-7. `logAccountChangeSuccess({ field: 'email', before, after, stripeSynced })`.
-8. Retorna 200 com `{ email, stripeSynced }`.
+7. Retorna 200 com `{ email, stripeSynced }`.
 
 ### 6.4. `PATCH /me/password`
 
@@ -186,8 +180,7 @@ Sequência (ordem importa — abortar a primeira falha não-recuperável):
 
 1. Valida tamanho mínimo.
 2. `supabase.auth.admin.updateUserById(userId, { password })`.
-3. `logAccountChangeSuccess({ field: 'password' })` (sem before/after).
-4. Retorna 200.
+3. Retorna 200.
 
 ## 7. Banco — migration
 
@@ -224,103 +217,6 @@ CREATE TRIGGER on_auth_user_email_changed
 
 Atualizar `SQL_DATABASE.md` — seção de triggers.
 
-## 8. Discord — canal `accountChanges`
-
-### 8.1. Configuração
-
-Adicionar entry em `packages/backend/src/config/discord-webhooks.config.ts`:
-
-```ts
-accountChanges:
-  'https://discord.com/api/webhooks/1500261344463814676/MqUt8QuelEgVVFLdxiJyRC9p0klig7vZ7LoavRrdxQnsYe76r_jClF4DZ14OY-2DhR_e',
-```
-
-E o mesmo no `discord-webhooks.config.example.ts` (placeholder).
-
-### 8.2. Métodos novos no `DiscordLoggerService`
-
-```ts
-interface AccountChangeSuccessData {
-  userId: string;
-  userEmail: string;
-  field: 'name' | 'email' | 'tax_id' | 'password';
-  before?: string;
-  after?: string;
-  stripeSynced?: boolean;   // só relevante em email e tax_id quando há customer
-}
-
-interface AccountChangeErrorData {
-  userId: string;
-  userEmail: string;
-  field: 'name' | 'email' | 'tax_id' | 'password';
-  attempted?: string;
-  errorMessage: string;
-  stage: 'validation' | 'auth' | 'profile' | 'stripe' | 'revoke_sessions';
-}
-
-logAccountChangeSuccess(data: AccountChangeSuccessData): void;
-logAccountChangeError(data: AccountChangeErrorData): void;
-```
-
-### 8.3. Formato do embed — sucesso (cor verde 0x00cc66)
-
-```
-✏️ Conta alterada
-👤 Usuário      mozo1926@gmail.com
-🆔 ID            d3a8f1e0-...
-🔧 Campo        E-mail
-↩️ De             mozo1926@gmail.com
-↪️ Para           novo@email.com
-☁️ Stripe        ✅ sincronizado
-🕐 Horário      02/05/2026 14:33 BRT
-```
-
-Variações:
-- `field=name`: De/Para mostram o nome.
-- `field=tax_id`: De/Para mostram `CPF · 529.982.247-25` ou `CNPJ · 12.345.678/0001-90` (log **completo**, sem máscara).
-- `field=password`: omite De/Para; campos exibem apenas "Senha alterada".
-- `stripeSynced` só aparece em `email` e `tax_id`. Quando há customer Stripe e a sync falhou: `☁️ Stripe ⚠️ pendente`.
-
-### 8.4. Formato do embed — erro (cor vermelha 0xff4444)
-
-```
-❌ Falha ao alterar conta
-👤 Usuário      mozo1926@gmail.com
-🆔 ID            d3a8f1e0-...
-🔧 Campo        E-mail
-🎯 Tentou       novo@email.com
-🪜 Etapa        auth
-📋 Motivo       Supabase Admin: User already registered
-🕐 Horário      02/05/2026 14:33 BRT
-```
-
-`stage` possíveis em embed vermelho: `validation`, `auth`, `profile`. (Falhas de Stripe ou revoke_sessions não aparecem aqui — ficam só nos logs do servidor; a falha parcial de Stripe vira `⚠️ pendente` no embed verde.)
-
-Para `field=password` em erro: `🎯 Tentou` é omitido (nunca logar valor de senha); `📋 Motivo` traz a mensagem do erro de Auth.
-
-### 8.5. Pontos de chamada
-
-Regra geral: **uma operação = um embed**. Sucesso parcial (Stripe falhou mas DB ok) é representado como embed verde com `⚠️ Stripe pendente`, não como dois embeds. Embeds vermelhos só aparecem quando a operação principal foi abortada e o usuário recebeu erro HTTP.
-
-| Endpoint | Embed verde (sucesso) | Embed vermelho (erro) |
-|---|---|---|
-| `PATCH /me/profile` | após UPDATE bem-sucedido | falha de DB |
-| `PATCH /me/tax-id` | após Stripe sync OU após DB se sem customer OU após DB com Stripe pendente (`stripeSynced=false`) | validação inválida, conflito unique constraint |
-| `PATCH /me/email` | após `signOut(global)` (mesmo se Stripe falhou — vira `stripeSynced=false`) | duplicidade (409), falha Auth, falha DB |
-| `PATCH /me/password` | após Auth update | falha Auth, validação |
-
-`stage` no embed de erro indica onde quebrou: `validation`, `auth`, `profile`. Stripe e revoke_sessions nunca aparecem como `stage` em embed vermelho — falhas neles ficam refletidas como `stripeSynced=false` ou apenas no log do servidor.
-
-### 8.6. Performance / robustez
-
-Aproveita 100% a infra existente:
-- Queue por URL com `MAX_QUEUE_SIZE=200` e descarte FIFO.
-- Rate-limit `30/min` por webhook URL.
-- Retry até 3x com queue position preservada.
-- Batch 5 por ciclo (2s).
-- `send()` é fire-and-forget; não bloqueia a resposta da API.
-- Discord fora do ar nunca derruba a operação principal — fica na queue até voltar.
-
 ## 9. Documentação a atualizar
 
 - `docs/features/10-settings/` — atualizar com:
@@ -328,9 +224,7 @@ Aproveita 100% a infra existente:
   - Endpoints `/me/*`
   - Fluxo de troca de e-mail (com modal + logout)
   - Fluxo de troca de tax_id (com sync Stripe)
-  - Logs Discord
 - `SQL_DATABASE.md` — incluir o trigger `on_auth_user_email_changed` e função `sync_profile_email`.
-- `docs/features/13-discord-logs/` — adicionar canal `accountChanges` à lista, com exemplos de embed.
 
 ## 10. Critérios de aceite
 
@@ -343,9 +237,6 @@ Aproveita 100% a infra existente:
 - [ ] Após retornar à `/login`, o usuário consegue logar com o novo e-mail.
 - [ ] `auth.users.email`, `profiles.email` e `customers.email` (Stripe) ficam consistentes após troca de e-mail.
 - [ ] Senha pede apenas nova + confirmação (sem senha atual).
-- [ ] Toda operação bem-sucedida gera embed verde no canal Discord `accountChanges`.
-- [ ] Toda operação com falha (validação, conflito, erro de integração) gera embed vermelho no mesmo canal, indicando o `stage`.
-- [ ] Discord fora do ar não derruba o endpoint.
 - [ ] `EXPLAIN ANALYZE` nos `SELECT FOR UPDATE` em `profiles` continua usando `idx_profiles_user_id`.
 
 ## 11. Riscos e mitigações
@@ -353,10 +244,9 @@ Aproveita 100% a infra existente:
 | Risco | Mitigação |
 |---|---|
 | User digita e-mail errado e perde acesso | Modal de confirmação + banner em `/login` direcionando para suporte |
-| Stripe out-of-sync após erro de rede | Log Discord erro com `stage='stripe'` para o operador agir; ações Stripe subsequentes (overage, checkout) reapresentam o tax_id atual |
+| Stripe out-of-sync após erro de rede | Log de erro no servidor para o operador agir; ações Stripe subsequentes (overage, checkout) reapresentam o tax_id atual |
 | `email_confirm: true` no Supabase Admin pode pular validação importante | Aceitável — o gate de confirmação é o modal no frontend; a session revoke garante que o usuário antigo perde acesso imediatamente |
 | Race condition entre dois PATCH /me/tax-id paralelos | `SELECT FOR UPDATE` no profile durante a operação |
-| Discord rate-limit em pico de mudanças | Queue + descarte FIFO já tratam (perda silenciosa de logs antigos é aceitável neste canal) |
 | Trigger AFTER UPDATE em `auth.users` pode quebrar fluxos do Supabase | Trigger é simples (UPDATE em uma única tabela); SECURITY DEFINER + search_path explícito; testar em staging antes |
 
 ---

@@ -1,6 +1,6 @@
 > **AVISO: Este documento esta desatualizado.** Foi criado durante a fase inicial do projeto quando a arquitetura usava Supabase Edge Functions e dois projetos Supabase separados. A arquitetura atual usa NestJS + Fastify com um unico Supabase. Consulte `docs/features/README.md` para a documentacao atualizada.
 
-# PRD - Sentinela (Legado)
+# PRD - Painel de Tracking (Legado)
 
 ## Product Requirements Document
 ### Plataforma SaaS de Rastreamento Avançado de Facebook Ads
@@ -14,10 +14,10 @@
 ## 1. Visão Geral do Produto
 
 ### 1.1 Nome do Produto
-**Sentinela** (anteriormente Sentinel / AdsTracker Pro)
+**Painel de Tracking** (anteriormente Painel de Tracking / AdsTracker Pro)
 
 ### 1.2 Descrição
-O Sentinela é uma plataforma SaaS voltada para gestores de tráfego e infoprodutores brasileiros. Permite rastrear, analisar e otimizar campanhas de Facebook Ads cruzando métricas de anúncios com dados reais de vendas provenientes de 9 plataformas de checkout integradas via webhooks.
+O Painel de Tracking é uma plataforma SaaS voltada para gestores de tráfego e infoprodutores brasileiros. Permite rastrear, analisar e otimizar campanhas de Facebook Ads cruzando métricas de anúncios com dados reais de vendas provenientes de 9 plataformas de checkout integradas via webhooks.
 
 ### 1.3 Problema Resolvido
 - Dificuldade em calcular ROI real das campanhas de Facebook Ads
@@ -1041,7 +1041,7 @@ Trigger `BEFORE UPDATE` que atualiza `updated_at = now()` automaticamente.
 ### 20.1 Tema
 - **Background**: Dark (#0a0a0a)
 - **Foreground**: White (#fafafa)
-- **Primary (Verde Sentinela)**: HSL 68 99% 55% → `#d1fe17` / RGB(209, 254, 23)
+- **Primary (Verde Painel de Tracking)**: HSL 68 99% 55% → `#d1fe17` / RGB(209, 254, 23)
 - **Muted text**: `#a1a4a5`
 - **Cards**: Glass morphism com bordas `white/5` e backgrounds `white/[0.03]`
 - **Sidebar**: Glass sidebar com blur, colapsável
@@ -1053,7 +1053,7 @@ Trigger `BEFORE UPDATE` que atualiza `updated_at = now()` automaticamente.
 - Labels: `text-xs font-medium uppercase tracking-wider text-[#a1a4a5]`
 
 ### 20.3 Animações
-- Entry animation: `animate-sentinel-in`
+- Entry animation: `animate-painel-in`
 - Loading: Skeleton components
 - Sync: `animate-spin` no ícone RefreshCw
 

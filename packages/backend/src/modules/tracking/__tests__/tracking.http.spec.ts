@@ -103,10 +103,10 @@ describe('Rotas públicas do rastreio (HTTP)', () => {
       maybeSingle.mockResolvedValue({ data: null, error: null });
       const res = await app.inject({ method: 'GET', url: '/api/t/tracker.js?tid=22222222-2222-4333-8444-555555555555' });
       expect(res.statusCode).toBe(200);
-      expect(res.body).toContain('window.sentinel=function(){}');
+      expect(res.body).toContain('window.painel=function(){}');
 
       const bad = await app.inject({ method: 'GET', url: '/api/t/tracker.js?tid=<script>' });
-      expect(bad.body).toContain('window.sentinel=function(){}');
+      expect(bad.body).toContain('window.painel=function(){}');
     });
 
     it('sem como ler os testes A/B (tabela ausente, banco fora), o script sai igual, sem o bloco', async () => {
@@ -259,7 +259,7 @@ describe('Rotas públicas do rastreio (HTTP)', () => {
     const res = await app.inject({ method: 'GET', url: '/api/t/ping' });
     expect(res.statusCode).toBe(200);
     expect(res.headers['access-control-allow-origin']).toBe('*');
-    expect(res.json()).toEqual({ ok: true, service: 'sentinela-tracking' });
+    expect(res.json()).toEqual({ ok: true, service: 'painel-tracking' });
   });
 
   it('rotas de leitura exigem login', async () => {

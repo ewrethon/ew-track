@@ -124,7 +124,6 @@ import { Test } from '@nestjs/testing';
 import { HotmartProcessor } from '../hotmart.processor';
 import { SupabaseService } from '../../../../shared/services/supabase.service';
 import { WebhooksService } from '../../webhooks.service';
-import { DiscordLoggerService } from '../../../../shared/services/discord-logger.service';
 import { SalesService } from '../../../sales/sales.service';
 
 type Parsed = {
@@ -147,7 +146,6 @@ describe('Hotmart tracking parser (snapshot of legacy behavior)', () => {
         HotmartProcessor,
         { provide: SupabaseService, useValue: { getClient: jest.fn() } },
         { provide: WebhooksService, useValue: {} },
-        { provide: DiscordLoggerService, useValue: { logSale: jest.fn(), logTestIgnored: jest.fn() } },
         { provide: SalesService, useValue: {} },
       ],
     }).compile();
@@ -402,7 +400,7 @@ Edit `packages/backend/src/modules/webhooks/processors/__tests__/hotmart-trackin
 import { parseXcod as parse, extractAdIdFromValue as extractAdId } from '../hotmart-tracking.util';
 ```
 
-Remove all the NestJS test module setup (the `Test.createTestingModule` block, the `processor` variable, the `beforeAll`, and the imports for `Test`, `HotmartProcessor`, `SupabaseService`, `WebhooksService`, `DiscordLoggerService`, `SalesService`). Keep only the `describe`/`it` bodies. The assertions do not change.
+Remove all the NestJS test module setup (the `Test.createTestingModule` block, the `processor` variable, the `beforeAll`, and the imports for `Test`, `HotmartProcessor`, `SupabaseService`, `WebhooksService`, `SalesService`). Keep only the `describe`/`it` bodies. The assertions do not change.
 
 - [ ] **Step 4: Run both test file and the broader processor tests**
 
@@ -433,7 +431,7 @@ git commit -m "refactor(hotmart): extract parseXcod and extractAdIdFromValue to 
 Run from repo root:
 
 ```bash
-npm install --workspace=@sentinel/backend \
+npm install --workspace=@painel/backend \
   csv-parse@^5 \
   xlsx@^0.18 \
   date-fns@^3 \

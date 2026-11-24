@@ -1,13 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { SupabaseService } from '../../shared/services/supabase.service';
-import { DiscordLoggerService } from '../../shared/services/discord-logger.service';
 import { PlanLimitsService } from '../plan-limits/plan-limits.service';
 
 @Injectable()
 export class IntegrationsService {
   constructor(
     private supabase: SupabaseService,
-    private discordLogger: DiscordLoggerService,
     private planLimits: PlanLimitsService,
   ) {}
 
@@ -43,9 +41,6 @@ export class IntegrationsService {
 
     await this.planLimits.invalidate(userId);
 
-    // Discord log — fire-and-forget
-    this.logIntegrationEvent(db, userId, body.workspace_id, body.platform, 'created');
-
     return data;
   }
 
@@ -58,23 +53,8 @@ export class IntegrationsService {
 
   async deleteCheckoutIntegration(userId: string, id: string) {
     const db = this.supabase.getClient();
-
-    // Fetch integration before deleting (for Discord log)
-    const { data: integration } = await db
-      .from('checkout_integrations')
-      .select('platform, workspace_id')
-      .eq('id', id)
-      .eq('user_id', userId)
-      .maybeSingle();
-
     const { error } = await db.from('checkout_integrations').delete().eq('id', id).eq('user_id', userId);
     if (error) throw error;
-
-    // Discord log — fire-and-forget
-    if (integration) {
-      this.logIntegrationEvent(db, userId, integration.workspace_id, integration.platform, 'removed');
-    }
-
     return { success: true };
   }
 
@@ -147,29 +127,5 @@ export class IntegrationsService {
     const { data, error } = await query.order('created_at', { ascending: false }).limit(limit);
     if (error) throw error;
     return data || [];
-  }
-
-  private logIntegrationEvent(
-    db: ReturnType<SupabaseService['getClient']>,
-    userId: string,
-    workspaceId: string | null,
-    platform: string,
-    event: 'created' | 'removed',
-  ): void {
-    Promise.allSettled([
-      db.from('profiles').select('email').eq('id', userId).maybeSingle(),
-      workspaceId
-        ? db.from('workspaces').select('name').eq('id', workspaceId).maybeSingle()
-        : Promise.resolve({ data: null }),
-    ]).then(([profileRes, wsRes]) => {
-      const email = (profileRes as any).value?.data?.email || userId;
-      const wsName = (wsRes as any).value?.data?.name || '—';
-      const logData = { userEmail: email, workspaceName: wsName, platform };
-      if (event === 'created') {
-        this.discordLogger.logIntegrationCreated(logData);
-      } else {
-        this.discordLogger.logIntegrationRemoved(logData);
-      }
-    });
   }
 }

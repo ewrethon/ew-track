@@ -131,7 +131,7 @@ Troca de plano e acionada pelo admin:
 **`SubscriptionsService.applyPlanChange(userId, newPlanId, options?)`**
 - Aceita parametros opcionais `periodStart?: Date` e `periodEnd?: Date`. Quando chamado por webhooks Stripe, usa as datas reais do evento; quando chamado pelo admin sem datas, usa `now() + 30 days` (padrao do RPC Postgres).
 - Chama RPC `apply_plan_change(p_user_id, p_new_plan_id, p_period_start?, p_period_end?)` via Supabase client.
-- Em caso de erro, loga no Discord e relanca a excecao.
+- Em caso de erro, relanca a excecao.
 - Apos sucesso, chama `PlanLimitsService.invalidate(userId)` para limpar o cache.
 - Retorna `ApplyPlanChangeResult`: `{ unblocked_sales, trimmed: { workspaces, ad_accounts, integrations, rules }, old_plan, new_plan }`.
 
@@ -175,7 +175,7 @@ O hook `usePlanUsage` expoe `usage.period.start` e `usage.period.end` vindos da 
 | Usuario sem subscription | `resolveUserPlan` lanca `Error('No subscription for user X')` — retorna 500 |
 | Backfill: usuario sem `subscription_start` | `COALESCE(p.subscription_start::timestamptz, p.created_at)` usa `created_at` como fallback |
 | Troca de plano concorrente | `apply_plan_change` faz `SELECT ... FOR UPDATE` na subscription antes de modificar |
-| `apply_plan_change` falha no Postgres | Transacao completa e revertida; `SubscriptionsService` loga no Discord e relanca o erro |
+| `apply_plan_change` falha no Postgres | Transacao completa e revertida; `SubscriptionsService` relanca o erro |
 
 ---
 

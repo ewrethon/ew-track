@@ -2,7 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { SupabaseService } from '../../../shared/services/supabase.service';
 import { WebhooksService } from '../webhooks.service';
-import { DiscordLoggerService } from '../../../shared/services/discord-logger.service';
 import { SalesService } from '../../sales/sales.service';
 
 const APPROVED_EVENTS = new Set(['myeduzz.invoice_paid']);
@@ -31,7 +30,6 @@ export class EduzzProcessor {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly webhooksService: WebhooksService,
-    private readonly discordLogger: DiscordLoggerService,
     private readonly salesService: SalesService,
   ) {}
 
@@ -114,12 +112,6 @@ export class EduzzProcessor {
     }
 
     if (!integration) {
-      this.discordLogger.logError('eduzz', {
-        errorType: 'token_invalid',
-        message: 'Token/assinatura não corresponde a nenhuma integração ativa',
-        suggestion: 'Verificar com o usuário se o token está correto',
-        tokenPartial: authToken ? authToken.slice(-4) : null,
-      });
       return {
         status: 401,
         body: { error: 'Invalid token or integration not found' },
@@ -236,19 +228,6 @@ export class EduzzProcessor {
         }
       }
 
-      this.discordLogger.logRefund('eduzz', {
-        amount,
-        customerName: buyer.name || null,
-        customerEmail: buyer.email || null,
-        productName,
-        paymentMethod: data.payment?.method || data.paymentMethod || 'unknown',
-        adMatched: !!adId,
-        utmSource,
-        utmMedium,
-        utmCampaign,
-        utmContent,
-        utmTerm,
-      });
       await supabaseAdmin
         .from('checkout_integrations')
         .update({ last_webhook_at: new Date().toISOString() })
@@ -266,20 +245,6 @@ export class EduzzProcessor {
         utmTerm,
       });
     }
-
-    this.discordLogger.logSale('eduzz', {
-      amount,
-      customerName: buyer.name || null,
-      customerEmail: buyer.email || null,
-      productName,
-      paymentMethod: data.payment?.method || data.paymentMethod || 'unknown',
-      adMatched: !!adId,
-      utmSource,
-      utmMedium,
-      utmCampaign,
-      utmContent,
-      utmTerm,
-    });
 
     await supabaseAdmin
       .from('checkout_integrations')

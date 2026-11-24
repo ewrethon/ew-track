@@ -2,7 +2,7 @@
 
 ## 1. Proposito
 
-Gerenciar o ciclo completo de autenticacao dos usuarios da plataforma Sentinela: cadastro, login, logout, recuperacao de senha e controle de acesso baseado em roles (user/admin). A autenticacao e delegada ao Supabase Auth com JWT, enquanto a autorizacao e implementada via guards no backend NestJS e ProtectedRoute no frontend React.
+Gerenciar o ciclo completo de autenticacao dos usuarios da plataforma Painel de Tracking: cadastro, login, logout, recuperacao de senha e controle de acesso baseado em roles (user/admin). A autenticacao e delegada ao Supabase Auth com JWT, enquanto a autorizacao e implementada via guards no backend NestJS e ProtectedRoute no frontend React.
 
 ---
 
@@ -52,7 +52,7 @@ Gerenciar o ciclo completo de autenticacao dos usuarios da plataforma Sentinela:
 1. `AuthContext.logout()` chama `supabase.auth.signOut()`
 2. Limpa estado local: user, session, supabaseUser
 3. Remove `adsTracker_needsOnboarding` do localStorage
-4. Remove `sentinel_auto_synced` do sessionStorage
+4. Remove `painel_auto_synced` do sessionStorage
 
 ### 2.3 Permissoes
 

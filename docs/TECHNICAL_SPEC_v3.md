@@ -1,6 +1,6 @@
 > **AVISO: Este documento esta desatualizado.** Refere-se a arquitetura anterior com Supabase Edge Functions (Deno) e dois projetos Supabase separados (externo + Lovable Cloud). A arquitetura atual usa NestJS + Fastify com um unico Supabase. Consulte `docs/features/README.md` para a documentacao atualizada.
 
-# Sentinela — Documentação Técnica Completa v3.0 (Legado)
+# Painel de Tracking — Documentação Técnica Completa v3.0 (Legado)
 
 **Versão:** 3.0
 **Data:** 2026-02-18
@@ -70,7 +70,7 @@ QueryClientProvider
 #### `/login` — Login.tsx
 - **Layout:** Tela centralizada com background ambient (blur verde + branco)
 - **Componentes:**
-  - Logo Sentinela (`sentinela-logo.png`)
+  - Logo do painel
   - Subtítulo: "Acesse seu painel de controle"
   - Form `liquid-glass rounded-2xl`:
     - Input email (required)
@@ -145,7 +145,7 @@ QueryClientProvider
 
 ```
 DashboardLayout
-└── div.space-y-6.animate-sentinel-in
+└── div.space-y-6.animate-painel-in
     ├── WorkspaceSwitcher (variant="inline")
     ├── Header
     │   ├── "Bem vindo, {nome}"
@@ -175,7 +175,7 @@ DashboardLayout
 | Componente | Descrição |
 |-----------|-----------|
 | `MetricCard` | Card com título, valor, variação %, ícone. Loading via Skeleton |
-| `RevenueProgressBar` | Barra de progresso all-time cross-workspace. Milestones: 0, 10k, 100k, 500k, 1M. Gradient verde Sentinela. Consulta diretamente `supabase.from('sales')` sem filtro de workspace |
+| `RevenueProgressBar` | Barra de progresso all-time cross-workspace. Milestones: 0, 10k, 100k, 500k, 1M. Gradient verde Painel de Tracking. Consulta diretamente `supabase.from('sales')` sem filtro de workspace |
 | `RealtimeSalesPanel` | Lista vertical de vendas aprovadas (max 9). Estilo notificação iOS: ícone `$`, nome produto, hora, valor verde. Usa `useSales()` |
 
 **Hooks utilizados:**
@@ -418,7 +418,7 @@ div.min-h-screen.bg-background
 
 **Auto-sync ao login:**
 - Condições: não impersonando, connections > 0, isConfigured, isValid, não synced nesta sessão
-- `sessionStorage.set('sentinel_auto_synced', 'true')`
+- `sessionStorage.set('painel_auto_synced', 'true')`
 - `syncData({ silent: true })`
 
 #### `Sidebar.tsx` (131 linhas)
@@ -745,7 +745,7 @@ interface WorkspaceContextType {
 }
 ```
 
-- **Persistência:** `localStorage.get/set('sentinel_active_workspace')`
+- **Persistência:** `localStorage.get/set('painel_active_workspace')`
 - **Auto-select:** Primeiro workspace se nenhum ativo
 - **Derivação:** `activeConnectionIds` e `activeCheckoutIds` são computados do workspace ativo
 

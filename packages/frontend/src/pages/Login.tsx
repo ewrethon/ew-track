@@ -64,7 +64,7 @@ export default function Login() {
         <div className="absolute bottom-1/4 -right-24 h-72 w-72 rounded-full bg-primary/6 blur-[100px]" />
       </div>
 
-      <div className="relative z-10 w-full max-w-sm px-4 animate-sentinel-in">
+      <div className="relative z-10 w-full max-w-sm px-4 animate-painel-in">
         {/* Logo */}
         <div className="mb-8 text-center">
           <Logo size="lg" className="justify-center" />
