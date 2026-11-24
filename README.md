@@ -180,6 +180,7 @@ Ele refaz o `supabase/schema_completo.sql` a partir das migrations. Não edite o
 |---|---|
 | Tela branca ao abrir o painel | `SUPABASE_URL` ou `SUPABASE_ANON_KEY` ausente na Vercel. Cadastre e faça **Redeploy** — elas entram no build. |
 | `/health` responde `degraded` | `SUPABASE_SERVICE_ROLE_KEY` errada, ou o SQL da Etapa 1.2 não rodou. |
+| "Internal server error" ou `permission denied for table` ao abrir o painel | O banco foi criado sem as permissões da API (projetos novos do Supabase não dão sozinhos). Rode no SQL Editor o arquivo `supabase/migrations/20261124120000_grants_api.sql`. |
 | Login diz credencial inválida | Usuário criado sem **Auto Confirm User**. Recrie com a opção marcada. |
 | Não aparece a aba de criar usuários | Seu e-mail não está em `ADMIN_EMAILS`. |
 | Domínio fica em *Invalid Configuration* | CNAME com nome ou valor errado, ou nuvem laranja no Cloudflare. |
