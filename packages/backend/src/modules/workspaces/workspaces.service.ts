@@ -56,18 +56,22 @@ export class WorkspacesService {
   private async ensureDefault(userId: string) {
     const client = this.supabase.getClient();
 
-    // ignoreDuplicates: se outra requisição criou no meio do caminho, o índice
-    // único (uma área por usuário) barra a segunda e lemos a que ficou.
+    // Insert simples, sem ON CONFLICT: o upsert exigiria o índice único
+    // idx_workspaces_one_per_user, e um banco sem ele quebraria aqui. Se outra
+    // requisição criou no meio do caminho, o índice (quando existe) barra a
+    // segunda com 23505 e lemos a que ficou.
     const { error: insertError } = await client
       .from('workspaces')
-      .upsert({ user_id: userId, name: 'Principal' }, { onConflict: 'user_id', ignoreDuplicates: true });
+      .insert({ user_id: userId, name: 'Principal' });
 
-    if (insertError) throw insertError;
+    if (insertError && insertError.code !== '23505') throw insertError;
 
     const { data, error } = await client
       .from('workspaces')
       .select('id, user_id, name, ad_spend_tax_percentage, created_at, updated_at')
       .eq('user_id', userId)
+      .order('created_at', { ascending: true })
+      .limit(1)
       .single();
 
     if (error) throw error;
