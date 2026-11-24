@@ -15,12 +15,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       status = exception.getStatus();
       const response = exception.getResponse();
       message = typeof response === 'string' ? response : (response as any).message || message;
-    } else if (exception instanceof Error) {
-      // Log full error server-side, return generic message to client
-      this.logger.error(`Unhandled exception: ${exception.message}`, exception.stack);
     } else if (isDatabaseError(exception)) {
-      // Erro do Supabase (PostgrestError) é um objeto puro, não um Error: antes
-      // caía aqui sem log nenhum e virava "Internal server error" sem pista.
+      // Erro do Supabase (PostgrestError). Ele estende Error, então precisa vir
+      // ANTES do ramo genérico, senão vira "Internal server error" sem pista.
       // A mensagem do Postgres diz o que falta no banco (tabela, coluna,
       // índice), e é exatamente o que quem instala o painel precisa ver.
       this.logger.error(
@@ -29,6 +26,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
           (exception.hint ? ` | hint: ${exception.hint}` : ''),
       );
       message = `Erro no banco: ${exception.message}${exception.code ? ` (código ${exception.code})` : ''}`;
+    } else if (exception instanceof Error) {
+      // Log full error server-side, return generic message to client
+      this.logger.error(`Unhandled exception: ${exception.message}`, exception.stack);
     } else {
       this.logger.error(`Unhandled exception: ${JSON.stringify(exception)}`);
     }
@@ -40,5 +40,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
 type DatabaseError = { message: string; code?: string; details?: string; hint?: string };
 
 function isDatabaseError(e: unknown): e is DatabaseError {
-  return typeof e === 'object' && e !== null && typeof (e as any).message === 'string';
+  // PostgrestError sempre traz `code` (do Postgres, ex. 42P01, ou do
+  // PostgREST, ex. PGRST116) junto de `details` e `hint`.
+  return (
+    typeof e === 'object' &&
+    e !== null &&
+    typeof (e as any).message === 'string' &&
+    typeof (e as any).code === 'string' &&
+    'details' in e
+  );
 }
