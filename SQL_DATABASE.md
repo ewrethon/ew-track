@@ -187,10 +187,6 @@ CREATE TABLE public.plan_rules (
   max_workspaces integer NOT NULL DEFAULT 1,
   max_active_rules integer NOT NULL DEFAULT 0,
   overage_price_cents integer NOT NULL DEFAULT 0,
-  stripe_product_id text,
-  stripe_price_id_base text,
-  stripe_price_id_metered text,
-  stripe_meter_event_name text,
   created_at timestamp with time zone DEFAULT now(),
   updated_at timestamp with time zone DEFAULT now(),
   CONSTRAINT plan_rules_pkey PRIMARY KEY (id)
@@ -205,38 +201,10 @@ CREATE TABLE public.subscriptions (
   current_period_start timestamptz NOT NULL,
   current_period_end   timestamptz NOT NULL,
   cancel_at_period_end boolean NOT NULL DEFAULT false,
-  stripe_customer_id     text UNIQUE,
-  stripe_subscription_id text UNIQUE,
   scheduled_plan_id    uuid REFERENCES public.plan_rules(id),
   scheduled_changes_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE public.usage_overage (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  subscription_id uuid NOT NULL REFERENCES public.subscriptions(id) ON DELETE CASCADE,
-  sale_id uuid NOT NULL REFERENCES public.sales(id) ON DELETE CASCADE,
-  period_start timestamptz NOT NULL,
-  period_end   timestamptz NOT NULL,
-  price_cents integer NOT NULL,
-  reported_to_stripe_at   timestamptz,
-  stripe_usage_record_id  text,
-  settled_at              timestamptz, -- set quando overage é cobrada via invoice extra no upgrade de plano (overrride do fluxo meter event)
-  settled_by_invoice_id   text,        -- Stripe Invoice ID que cobrou esta row
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE INDEX idx_usage_overage_unsettled_unreported
-  ON public.usage_overage (id)
-  WHERE reported_to_stripe_at IS NULL AND settled_at IS NULL;
-
-CREATE TABLE public.stripe_webhook_events (
-  id text PRIMARY KEY,
-  type text NOT NULL,
-  processed_at timestamptz NOT NULL DEFAULT now(),
-  data jsonb
 );
 
 CREATE TABLE public.workspaces (

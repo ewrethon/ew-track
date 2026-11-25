@@ -62,10 +62,3 @@ export function isValidCnpj(value: string | null | undefined): boolean {
 export function isValidTaxId(type: TaxIdType, value: string | null | undefined): boolean {
   return type === 'cpf' ? isValidCpf(value) : isValidCnpj(value);
 }
-
-/**
- * Map our internal tax_id type to Stripe's tax_id type string.
- */
-export function toStripeTaxIdType(type: TaxIdType): 'br_cpf' | 'br_cnpj' {
-  return type === 'cpf' ? 'br_cpf' : 'br_cnpj';
-}

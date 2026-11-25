@@ -214,7 +214,7 @@ usage_overage.sale_id -> sales(id)
 | Sistema | Tipo | Descricao |
 |---|---|---|
 | `subscriptions` | Tabela | Fonte de verdade do plano/ciclo do usuario — ver `subscriptions.md` |
-| `usage_overage` | Tabela | Registro de vendas excedentes para cobranca futura — ver `overage-billing.md` |
+| `usage_overage` | Tabela | Registro de vendas excedentes para cobranca futura |
 | Downgrade auto-trim | RPC `apply_plan_change` | Soft-disable de recursos ao reduzir plano — ver `downgrade-auto-trim.md` |
 | Admin > Planos | UI | Administradores editam limites via `PATCH /api/plans/rules/:plan` |
 | 14 webhook processors | Enforcement | `SalesService.upsertFromWebhook` chama `checkSaleAcceptance` em todos os processadores |
@@ -258,7 +258,6 @@ usage_overage.sale_id -> sales(id)
 
 | # | Questao | Contexto |
 |---|---|---|
-| Q01 | Stripe IDs em plan_rules | `stripe_product_id`, `stripe_price_id_base`, `stripe_price_id_metered`, `stripe_meter_event_name` populados pelo `stripe-sync.ts`. Ver `stripe-integration.md` para detalhes. |
 | Q02 | Auditoria de mudancas admin | Nao ha log quando admin altera limites de plano via PATCH |
 | Q03 | Reativacao de workspace arquivado | Em upgrade o sistema nao rearquiva workspaces automaticamente; usuario escolhe manualmente qual reativar |
 | Q04 | Alertas de overage | Nao ha notificacao para o usuario quando overage comeca a ser acumulado no ciclo corrente |

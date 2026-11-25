@@ -2,7 +2,7 @@
  * Minimal in-memory Supabase client fake for Tier-2 integration tests.
  *
  * Supports the exact chain patterns used by PlanLimitsService, SubscriptionsService,
- * SalesService, and StripeWebhookService. Not a general-purpose Supabase stub.
+ * and SalesService. Not a general-purpose Supabase stub.
  */
 
 type Row = Record<string, any>;

@@ -10,7 +10,7 @@
 
 A tabela `subscriptions` e a fonte de verdade do plano e do ciclo de faturamento de cada usuario. Cada usuario tem exatamente uma linha que guarda qual `plan_rules` esta ativo e qual o intervalo de periodo corrente (`current_period_start` / `current_period_end`). A coluna `profiles.plan_id` e um valor derivado — sincronizado atomicamente pela funcao `apply_plan_change` — e existe apenas para queries de leitura rapida sem necessidade de join. O `PlanLimitsService` sempre parte de `subscriptions` para resolver o plano de um usuario.
 
-O ciclo atual e fixo em 30 dias para usuarios Free. Para usuarios em planos pagos, as datas do periodo vem dos webhooks Stripe (`customer.subscription.created` / `customer.subscription.updated`).
+O ciclo atual e fixo em 30 dias para usuarios Free.
 
 ---
 
@@ -27,20 +27,8 @@ O ciclo atual e fixo em 30 dias para usuarios Free. Para usuarios em planos pago
 ### 2.2 Fluxo
 
 1. Na criacao da conta, o backfill `20260417100002_backfill_subscriptions.sql` cria a linha com base em `profiles.subscription_start` (ou `profiles.created_at`) + 30 dias de periodo.
-2. A cada mudanca de plano (via admin ou Stripe webhook), `apply_plan_change` atualiza a linha atomicamente: novo `plan_id`, e datas de periodo (`periodStart`, `periodEnd`). Quando chamado pelo webhook Stripe, usa as datas reais do evento; quando chamado pelo admin, usa `now() + 30 days`.
+2. A cada mudanca de plano (via admin), `apply_plan_change` atualiza a linha atomicamente: novo `plan_id`, e datas de periodo (`periodStart`, `periodEnd`). Sem datas explicitas, usa `now() + 30 days`.
 3. O `PlanLimitsService` le a subscription em cada verificacao de limite, com cache de 30 s por usuario.
-
-### Integracao com Stripe
-
-`stripe_customer_id` e `stripe_subscription_id` sao populados quando o usuario completa um Checkout Session. Fluxo:
-
-1. User no Free clica "Fazer upgrade" no Settings → aba Plano → `POST /api/stripe/checkout` → redirect pro Stripe Checkout.
-2. User paga com cartao → Stripe dispara `customer.subscription.created`.
-3. Handler em `StripeWebhookService.handleSubscriptionCreated` atualiza `stripe_subscription_id` e chama `SubscriptionsService.applyPlanChange(userId, planId, { periodStart, periodEnd })` com datas reais do evento Stripe.
-
-`cancel_at_period_end`, `scheduled_plan_id` e `scheduled_changes_at` espelham estado da assinatura Stripe, populados via webhook `customer.subscription.updated`. O frontend usa esses campos via `GET /api/plan-limits/usage` para exibir avisos de cancelamento agendado / downgrade agendado na aba Plano do Settings.
-
-Quando assinatura e cancelada (via Customer Portal ou falha de pagamento), Stripe dispara `customer.subscription.deleted` e o handler chama `applyPlanChange(userId, FREE_PLAN_ID)` — auto-trim roda normalmente.
 
 ### 2.3 Permissoes
 
@@ -59,7 +47,6 @@ Quando assinatura e cancelada (via Customer Portal ou falha de pagamento), Strip
 | RN-02 | `profiles.plan_id` e valor derivado | Toda troca de plano | `apply_plan_change` atualiza `subscriptions` e `profiles` na mesma transacao |
 | RN-03 | Ciclo de 30 dias | `apply_plan_change` | `current_period_start = now()`, `current_period_end = now() + interval '30 days'` |
 | RN-04 | Backfill usa `subscription_start` | Migracao inicial | `COALESCE(p.subscription_start::timestamptz, p.created_at)` como period_start |
-| RN-05 | Campos Stripe lazy | Users Free nao tem customer Stripe | `stripe_customer_id` e `stripe_subscription_id` sao NULL ate o 1o upgrade via Checkout |
 | RN-06 | Scheduled plan nullable | Sem downgrade agendado | `scheduled_plan_id` e `scheduled_changes_at` sao NULL quando nao ha mudanca de plano agendada no Customer Portal |
 
 ---
@@ -77,8 +64,6 @@ Quando assinatura e cancelada (via Customer Portal ou falha de pagamento), Strip
 | current_period_start | TIMESTAMPTZ | Nao | — | Inicio do ciclo corrente |
 | current_period_end | TIMESTAMPTZ | Nao | — | Fim do ciclo corrente |
 | cancel_at_period_end | BOOLEAN | Nao | false | Marcado quando usuario cancelou mas ainda esta no ciclo pago |
-| stripe_customer_id | TEXT | Sim | NULL | Preenchido no 1o upgrade (lazy); fonte: webhook `customer.subscription.created` |
-| stripe_subscription_id | TEXT | Sim | NULL | Preenchido por `customer.subscription.created`; zerado em `subscription.deleted` |
 | scheduled_plan_id | UUID | Sim | NULL | Plano a vigorar na proxima renovacao; populado via `customer.subscription.updated` (Customer Portal) |
 | scheduled_changes_at | TIMESTAMPTZ | Sim | NULL | Data da transicao agendada; populado junto com `scheduled_plan_id` |
 | created_at | TIMESTAMPTZ | Nao | now() | — |
@@ -89,7 +74,6 @@ Quando assinatura e cancelada (via Customer Portal ou falha de pagamento), Strip
 | Index | Colunas | Tipo | Motivo |
 |---|---|---|---|
 | `idx_subscriptions_user` | `user_id` | B-tree | Lookup principal por usuario |
-| `idx_subscriptions_period_end` | `current_period_end` | B-tree | Job futuro de renovacao Stripe |
 | `idx_subscriptions_scheduled_changes` | `scheduled_changes_at WHERE NOT NULL` | Partial B-tree | Job futuro de aplicacao de downgrades agendados |
 
 ### 4.3 Relacionamentos
@@ -129,7 +113,7 @@ Troca de plano e acionada pelo admin:
 ### 5.2 Logica do Service
 
 **`SubscriptionsService.applyPlanChange(userId, newPlanId, options?)`**
-- Aceita parametros opcionais `periodStart?: Date` e `periodEnd?: Date`. Quando chamado por webhooks Stripe, usa as datas reais do evento; quando chamado pelo admin sem datas, usa `now() + 30 days` (padrao do RPC Postgres).
+- Aceita parametros opcionais `periodStart?: Date` e `periodEnd?: Date`. Sem datas, usa `now() + 30 days` (padrao do RPC Postgres).
 - Chama RPC `apply_plan_change(p_user_id, p_new_plan_id, p_period_start?, p_period_end?)` via Supabase client.
 - Em caso de erro, relanca a excecao.
 - Apos sucesso, chama `PlanLimitsService.invalidate(userId)` para limpar o cache.
@@ -163,8 +147,6 @@ O hook `usePlanUsage` expoe `usage.period.start` e `usage.period.end` vindos da 
 | `usage_overage` | Tabela | Cada linha de overage referencia `subscriptions.id` e o periodo em que ocorreu |
 | `apply_plan_change` | RPC Postgres | Atualiza subscription atomicamente na troca de plano |
 | `profiles` | Tabela | `profiles.plan_id` e sincronizado por `apply_plan_change` |
-| Stripe | Webhook externo | `customer.subscription.created/updated/deleted` alimentam `stripe_customer_id`, `stripe_subscription_id`, `cancel_at_period_end`, `scheduled_plan_id` e chamam `applyPlanChange` |
-| `StripeCheckoutService` | Service | Cria Checkout Session (upgrade Free→pago) e Portal Session (auto-servico usuario pago) |
 
 ---
 
@@ -188,9 +170,6 @@ O hook `usePlanUsage` expoe `usage.period.start` e `usage.period.end` vindos da 
 - [ ] `PlanLimitsService.invalidate` e chamado apos troca de plano
 - [ ] Tentativa de criar segunda subscription para mesmo usuario falha (UNIQUE constraint)
 - [ ] `GET /api/plan-limits/usage` retorna `period.start` e `period.end` corretos
-- [ ] Campos Stripe retornam NULL para usuarios Free (pre-upgrade)
-- [ ] Campos Stripe populados corretamente apos webhook `customer.subscription.created`
-- [ ] `cancel_at_period_end` espelha estado do Stripe via `customer.subscription.updated`
 
 ---
 
@@ -200,5 +179,3 @@ O hook `usePlanUsage` expoe `usage.period.start` e `usage.period.end` vindos da 
 |---|---|---|
 | Q01 | `invoice.paid` — renovacao de ciclo | Evento logado mas nao atualiza `current_period_start/end` automaticamente; datas vem do webhook `subscription.updated` que acompanha cada renovacao |
 | Q02 | `customer.subscription.trial_will_end` | Trial nao e suportado (Free e entrada permanente); evento ignorado se ocorrer |
-| Q03 | Refund model | Venda approved→refunded depois de meter event reportado nao desfaz cobranca; tratado manualmente caso a caso (ver `stripe-integration.md` Q01) |
-| Q04 | Emails customizados em falha de pagamento | Stripe envia email padrao; email personalizado fora de escopo nesta fase |

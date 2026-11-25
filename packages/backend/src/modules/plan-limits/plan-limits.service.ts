@@ -8,7 +8,7 @@ import { Injectable } from '@nestjs/common';
  * nao consulta mais nada e nunca barra nada.
  *
  * Por que manter em vez de arrancar: ele e injetado em seis modulos
- * (workspaces, integrations, facebook, automation-rules, sales, stripe).
+ * (workspaces, integrations, facebook, automation-rules, sales).
  * Remover a dependencia de todos era uma cirurgia grande, com risco de
  * quebrar o que funciona, para o mesmo resultado — nenhuma restricao. Quando
  * os modulos de cobranca sairem de vez, este arquivo sai junto.
@@ -40,7 +40,6 @@ export interface UsageSnapshot {
     next_billing_date: string | null;
     cancel_at_period_end: boolean;
     scheduled_plan: { slug: string; changes_at: string } | null;
-    has_stripe_customer: boolean;
   };
 }
 
@@ -95,7 +94,6 @@ export class PlanLimitsService {
         next_billing_date: null,
         cancel_at_period_end: false,
         scheduled_plan: null,
-        has_stripe_customer: false,
       },
     };
   }

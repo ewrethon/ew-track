@@ -31,7 +31,7 @@ A tela e otimizada para responder rapido: "Esse usuario tem o checkout configura
    - Faturamento total (SUM amount, vendas approved + nao bloqueadas por limite)
    - Conexoes Facebook (count + quantas validas)
    - Checkouts (ativos / total configurados)
-3. **Plano & Assinatura**: badge do plano atual + status no Stripe (active / trialing / past_due / canceled / paused), periodo atual (start → end), avisos de cancelamento agendado e troca de plano agendada, IDs do Stripe.
+3. **Plano & Assinatura**: badge do plano atual + status da assinatura (active / trialing / past_due / canceled / paused), periodo atual (start → end), avisos de cancelamento agendado e troca de plano agendada.
 4. **Facebook Ads**:
    - Resumo de sync (status, intervalo, ultima sync, mensagem de erro).
    - Tabela com **uma linha por conta de anuncio** (`facebook_connections`): ad_account_id, account_name, usuario FB, status no FB (mapeado: 1=Ativa, 2=Desativada, etc), token valido?, conta ativa internamente?, ultima validacao, expiracao do token.
@@ -66,7 +66,7 @@ A tela e otimizada para responder rapido: "Esse usuario tem o checkout configura
 | RN-08 | Checkouts so configurados | `checkout_integrations WHERE user_id` | Sem padding de plataformas hardcoded |
 | RN-09 | Tokens mascarados | `mask_secret(s)` no RPC | `••••••••` + `right(s, 4)` se length > 4; bullets puros se ≤ 4; null se vazio |
 | RN-10 | Conferir credencial | `GET /admin/users/:id/checkout-integrations/:iid/credentials` | Retorna webhook_url, webhook_secret, api_token em texto puro. Validacao dupla: id da integracao **+** user_id |
-| RN-11 | Subscription Stripe | `LEFT JOIN subscriptions s LEFT JOIN plan_rules spr ON spr.id = s.scheduled_plan_id` | null se usuario nao tem subscription |
+| RN-11 | Subscription | `LEFT JOIN subscriptions s LEFT JOIN plan_rules spr ON spr.id = s.scheduled_plan_id` | null se usuario nao tem subscription |
 | RN-12 | Cancelamento agendado | `subscription.cancel_at_period_end = true` | Aviso destrutivo na UI com data do `current_period_end` |
 | RN-13 | Plano agendado | `subscription.scheduled_plan IS NOT NULL` | Mostra "Próximo plano: X em DD/MM/YYYY" |
 | RN-14 | Regras + ultima execucao | `automation_rules` JOIN `workspaces` filtrado por `user_id`, com LATERAL para `automation_rule_executions ORDER BY executed_at DESC LIMIT 1` | Cada regra carrega `last_execution` (null se nunca rodou) |
@@ -84,7 +84,7 @@ A tela e otimizada para responder rapido: "Esse usuario tem o checkout configura
 | `plan_rules` (via `profiles.plan_id` e via `subscriptions.scheduled_plan_id`) | nome do plano atual e agendado |
 | `user_roles` | role |
 | `auth.users` | last_sign_in_at |
-| `subscriptions` | status, periodo, cancel_at_period_end, IDs do Stripe, scheduled_plan_id, scheduled_changes_at |
+| `subscriptions` | status, periodo, cancel_at_period_end, scheduled_plan_id, scheduled_changes_at |
 | `sales` (aggregate) | sales_count + total_revenue (approved + nao bloqueado) |
 | `facebook_connections` | linha por conta de anuncio |
 | `sync_schedules` | resumo do facebook_ads sync |
@@ -158,7 +158,7 @@ Lança `NotFoundException` se a integracao nao pertencer ao usuario (proteção 
   },
   subscription: {                       // ou null
     status, current_period_start, current_period_end,
-    cancel_at_period_end, stripe_customer_id, stripe_subscription_id,
+    cancel_at_period_end,
     scheduled_plan, scheduled_changes_at
   },
   health: { sales_count, total_revenue },
@@ -191,7 +191,7 @@ Lança `NotFoundException` se a integracao nao pertencer ao usuario (proteção 
 |---|---|---|
 | AdminUserDetail | `src/pages/admin/AdminUserDetail.tsx` | Orquestra a tela; sem tabs |
 | HealthCard | inline | 4 cards de saude |
-| SubscriptionCard | inline | Card de plano + Stripe |
+| SubscriptionCard | inline | Card de plano + assinatura |
 | FacebookSection | inline | Sync + tabela de contas |
 | CheckoutsSection / CheckoutCard | inline | Cards com Conferir |
 | AutomationRulesSection | inline | Tabela de regras + ultima execucao |
@@ -222,7 +222,7 @@ Lança `NotFoundException` se a integracao nao pertencer ao usuario (proteção 
 | AdminUsers | Navegacao | Acessado pela listagem |
 | ImpersonationContext | Acao | `Acessar Dashboard` |
 | useAdminUsers | Acoes | Update / delete via mutations existentes |
-| Stripe (subscriptions) | Leitura | Status, IDs e periodo |
+| `subscriptions` | Leitura | Status e periodo |
 | automation_rules + executions | Leitura | Diagnostico de regras |
 
 ---
@@ -232,7 +232,7 @@ Lança `NotFoundException` se a integracao nao pertencer ao usuario (proteção 
 | Cenario | Tratamento |
 |---|---|
 | Usuario nao encontrado | RPC retorna `{ profile: null }` → service lança `NotFoundException` "User not found" |
-| Sem subscription Stripe | Card mostra "Sem subscription Stripe" |
+| Sem subscription | Card mostra "Sem subscription" |
 | Sem conta Facebook | Tabela exibe "Nenhuma conta de anúncios conectada" |
 | Sem checkout configurado | Bloco mostra "Nenhuma integração de checkout configurada" |
 | Sem regras | Bloco mostra "Nenhuma regra criada" |
@@ -246,7 +246,7 @@ Lança `NotFoundException` se a integracao nao pertencer ao usuario (proteção 
 
 - [ ] Header: badges de role/plano + ultimo login formatado
 - [ ] Cards de saude com 0 vendas, 0 conexões, 0 checkouts
-- [ ] Subscription Stripe nos estados: active, trialing, past_due, canceled, paused
+- [ ] Subscription nos estados: active, trialing, past_due, canceled, paused
 - [ ] cancel_at_period_end = true → aviso destrutivo
 - [ ] scheduled_plan presente → linha de "Próximo plano"
 - [ ] Usuario com 0, 1 e ≥2 contas Facebook
@@ -269,4 +269,3 @@ Lança `NotFoundException` se a integracao nao pertencer ao usuario (proteção 
 | Q01 | Auditoria de "Conferir" | Nao ha log de quais credenciais foram reveladas e por qual admin. Util para conformidade |
 | Q02 | Edicao de email | Email continua read-only no `EditUserModal` |
 | Q03 | Historico de mudancas | Nao registramos quem editou plano/role e quando |
-| Q04 | Refresh manual de subscription | Quando o Stripe fica fora de sync, nao ha botao para forcar reconciliacao a partir desta tela |

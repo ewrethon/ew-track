@@ -44,7 +44,7 @@ describe('Subscriptions integration (Tier-2)', () => {
       current_period_start: '2026-04-01T00:00:00Z',
       current_period_end:   '2026-05-01T00:00:00Z',
       cancel_at_period_end: false,
-      stripe_customer_id: null, stripe_subscription_id: null,
+     
       scheduled_plan_id: null, scheduled_changes_at: null,
     }]);
 
@@ -80,15 +80,14 @@ describe('Subscriptions integration (Tier-2)', () => {
     expect(stillBlocked.every((s: any) => s.sold_at === old)).toBe(true);
   });
 
-  // Scenario 83: admin sets user to Unlimited directly (no Stripe). The call
-  // must succeed without a stripe_subscription_id set on the subscription row.
-  it('admin applyPlanChange to Unlimited works without Stripe IDs', async () => {
+  // Scenario 83: admin sets user to Unlimited directly.
+  it('admin applyPlanChange to Unlimited works', async () => {
     fake.seed('subscriptions', [{
       id: 'sub-user-1', user_id: 'user-1', plan_id: FREE_PLAN_ID,
       current_period_start: '2026-04-01T00:00:00Z',
       current_period_end:   '2026-05-01T00:00:00Z',
       cancel_at_period_end: false,
-      stripe_customer_id: null, stripe_subscription_id: null,
+     
       scheduled_plan_id: null, scheduled_changes_at: null,
     }]);
 
@@ -101,8 +100,5 @@ describe('Subscriptions integration (Tier-2)', () => {
     expect(result.new_plan).toBe('unlimited');
     expect(fake.store.subscriptions[0].plan_id).toBe(UNLIMITED_PLAN_ID);
     expect(fake.store.profiles[0].plan_id).toBe(UNLIMITED_PLAN_ID);
-    // Stripe IDs remain null — admin path is independent of Stripe state.
-    expect(fake.store.subscriptions[0].stripe_subscription_id).toBeNull();
-    expect(fake.store.subscriptions[0].stripe_customer_id).toBeNull();
   });
 });

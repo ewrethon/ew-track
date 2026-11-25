@@ -7,14 +7,10 @@ export function useUpdateTaxId() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: { type: TaxIdType; value: string }) =>
-      api.patch<{ type: TaxIdType; value: string; stripeSynced: boolean }>('/me/tax-id', input),
-    onSuccess: (data) => {
+      api.patch<{ type: TaxIdType; value: string }>('/me/tax-id', input),
+    onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['profile'] });
-      toast.success('Documento atualizado', {
-        description: data.stripeSynced
-          ? undefined
-          : 'Sincronização com Stripe pendente — tentaremos novamente em breve.',
-      });
+      toast.success('Documento atualizado');
     },
     onError: (err: any) => {
       toast.error('Não foi possível atualizar', {

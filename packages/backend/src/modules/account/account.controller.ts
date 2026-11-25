@@ -28,7 +28,7 @@ export class AccountController {
     @CurrentUser('id') userId: string,
     @CurrentUser('email') userEmail: string,
     @Body() dto: UpdateTaxIdDto,
-  ): Promise<{ type: 'cpf' | 'cnpj'; value: string; stripeSynced: boolean }> {
+  ): Promise<{ type: 'cpf' | 'cnpj'; value: string }> {
     return this.account.updateTaxId(userId, userEmail, dto);
   }
 
@@ -38,7 +38,7 @@ export class AccountController {
     @CurrentUser('id') userId: string,
     @CurrentUser('email') userEmail: string,
     @Body() dto: UpdateEmailDto,
-  ): Promise<{ email: string; stripeSynced: boolean }> {
+  ): Promise<{ email: string }> {
     return this.account.updateEmail(userId, userEmail, dto);
   }
 

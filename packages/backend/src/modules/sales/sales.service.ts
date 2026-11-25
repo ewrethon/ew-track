@@ -2,7 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../shared/services/supabase.service';
 import { toExclusiveEndDate, toStartOfDayUTC } from '../../shared/helpers/date-range';
 import { PlanLimitsService, SaleDecision } from '../plan-limits/plan-limits.service';
-import { StripeOverageService } from '../stripe/stripe-overage.service';
 import { VisitorMatchingService } from '../tracking/visitor-matching.service';
 import { webhookContext } from '../../shared/helpers/webhook-context';
 
@@ -29,7 +28,6 @@ export class SalesService {
   constructor(
     private readonly supabase: SupabaseService,
     private readonly planLimits: PlanLimitsService,
-    private readonly stripeOverage: StripeOverageService,
     private readonly visitorMatching: VisitorMatchingService,
   ) {}
 
@@ -76,22 +74,6 @@ export class SalesService {
     // o webhook terminar (WebhookQueueService). Venda repetida não chega aqui.
     ctx?.approvedSaleIds.push(saved.id);
 
-    // 6. Register overage if paid plan exceeded and dispatch meter event.
-    if (decision.overage) {
-      try {
-        const overageId = await this.insertOverage(saved.id, sale.user_id, decision);
-        // Fire-and-forget — reconciliation cron retries on failure
-        this.stripeOverage
-          .sendMeterEvent({ overageId })
-          .catch((err) => this.logger.warn(
-            `Meter event delivery failed for overage ${overageId}: ${err.message}. Reconciliation will retry.`,
-          ));
-      } catch (err) {
-        // UNIQUE(sale_id) — if exists, silent ignore.
-        if (!(err as any)?.message?.includes('duplicate')) throw err;
-      }
-    }
-
     // 7. Invalidate counts.
     await this.planLimits.invalidate(sale.user_id);
     return saved;
@@ -120,27 +102,6 @@ export class SalesService {
       .single();
     if (error) throw new Error(error.message);
     return data;
-  }
-
-  private async insertOverage(
-    saleId: string,
-    userId: string,
-    decision: { subscriptionId: string; periodStart: string; periodEnd: string; pricePerSaleCents: number },
-  ): Promise<string> {
-    const { data, error } = await this.supabase.getClient()
-      .from('usage_overage')
-      .insert({
-        user_id: userId,
-        subscription_id: decision.subscriptionId,
-        sale_id: saleId,
-        period_start: decision.periodStart,
-        period_end: decision.periodEnd,
-        price_cents: decision.pricePerSaleCents,
-      })
-      .select('id')
-      .single();
-    if (error) throw error;
-    return data.id;
   }
 
   /**

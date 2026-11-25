@@ -60,7 +60,6 @@ export default defineConfig(({ mode }) => {
             'vendor-ui':     ['lucide-react'],
             'vendor-charts': ['recharts'],
             'vendor-query':  ['@tanstack/react-query'],
-            'vendor-stripe': ['@stripe/stripe-js', '@stripe/react-stripe-js'],
           },
         },
       },

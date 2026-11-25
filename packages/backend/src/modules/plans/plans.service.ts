@@ -12,7 +12,7 @@ const ALLOWED_FIELDS = [
 ] as const;
 
 const SELECT_FIELDS =
-  'id, plan, max_sales_monthly, max_active_ad_accounts, max_checkout_integrations, max_workspaces, max_active_rules, overage_price_cents, stripe_price_id_base, updated_at';
+  'id, plan, max_sales_monthly, max_active_ad_accounts, max_checkout_integrations, max_workspaces, max_active_rules, overage_price_cents, updated_at';
 
 const PLAN_RULES_CACHE_KEY = 'plan_rules:list';
 const PLAN_RULES_TTL_MS = 60 * 1000;

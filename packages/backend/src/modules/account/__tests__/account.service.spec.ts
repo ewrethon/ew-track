@@ -1,7 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AccountService } from '../account.service';
 import { SupabaseService } from '../../../shared/services/supabase.service';
-import { StripeService } from '../../stripe/stripe.service';
 
 describe('AccountService.updateProfile', () => {
   let service: AccountService;
@@ -25,13 +24,11 @@ describe('AccountService.updateProfile', () => {
         }),
       }),
     };
-    const stripe = { getClient: () => ({}) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AccountService,
         { provide: SupabaseService, useValue: supabase },
-        { provide: StripeService, useValue: stripe },
       ],
     }).compile();
     service = module.get(AccountService);
@@ -92,13 +89,11 @@ describe('AccountService.updatePassword', () => {
         auth: { admin: { updateUserById: adminUpdateUser } },
       }),
     };
-    const stripe = { getClient: () => ({}) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AccountService,
         { provide: SupabaseService, useValue: supabase },
-        { provide: StripeService, useValue: stripe },
       ],
     }).compile();
     service = module.get(AccountService);
@@ -122,11 +117,6 @@ describe('AccountService.updateTaxId', () => {
   let service: AccountService;
   let profileUpdateFn: jest.Mock;
   let profileSelectFn: jest.Mock;
-  let subSelectFn: jest.Mock;
-  let stripeTaxIdsList: jest.Mock;
-  let stripeTaxIdsCreate: jest.Mock;
-  let stripeTaxIdsDel: jest.Mock;
-  let stripeCustomerUpdate: jest.Mock;
 
   beforeEach(async () => {
     profileUpdateFn = jest.fn().mockResolvedValue({ data: null, error: null });
@@ -134,51 +124,18 @@ describe('AccountService.updateTaxId', () => {
       data: { cpf: '52998224725', cnpj: null },
       error: null,
     });
-    subSelectFn = jest.fn().mockResolvedValue({
-      data: { stripe_customer_id: 'cus_123' },
-      error: null,
-    });
-    stripeTaxIdsList = jest.fn().mockResolvedValue({
-      data: [
-        { id: 'txi_old', type: 'br_cpf', value: '52998224725' },
-        { id: 'txi_new', type: 'br_cnpj', value: '11222333000181' },
-      ],
-    });
-    stripeTaxIdsCreate = jest.fn().mockResolvedValue({ id: 'txi_new' });
-    stripeTaxIdsDel = jest.fn().mockResolvedValue({ deleted: true });
-    stripeCustomerUpdate = jest.fn().mockResolvedValue({ id: 'cus_123' });
 
     const supabase = {
       getClient: () => ({
-        from: (table: string) => {
-          if (table === 'profiles') return {
-            select: () => ({ eq: () => ({ maybeSingle: profileSelectFn }) }),
-            update: () => ({ eq: profileUpdateFn }),
-          };
-          if (table === 'subscriptions') return {
-            select: () => ({ eq: () => ({ maybeSingle: subSelectFn }) }),
-          };
-          return {};
-        },
-      }),
-    };
-    const stripe = {
-      getClient: () => ({
-        customers: {
-          listTaxIds: stripeTaxIdsList,
-          createTaxId: stripeTaxIdsCreate,
-          deleteTaxId: stripeTaxIdsDel,
-          update: stripeCustomerUpdate,
-        },
+        from: () => ({
+          select: () => ({ eq: () => ({ maybeSingle: profileSelectFn }) }),
+          update: () => ({ eq: profileUpdateFn }),
+        }),
       }),
     };
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        AccountService,
-        { provide: SupabaseService, useValue: supabase },
-        { provide: StripeService, useValue: stripe },
-      ],
+      providers: [AccountService, { provide: SupabaseService, useValue: supabase }],
     }).compile();
     service = module.get(AccountService);
   });
@@ -189,44 +146,27 @@ describe('AccountService.updateTaxId', () => {
     ).rejects.toThrow(/CPF inválido/);
   });
 
-  it('switches CPF→CNPJ in DB and replaces Stripe tax_id', async () => {
+  it('switches CPF→CNPJ in DB', async () => {
     const result = await service.updateTaxId('user-1', 'a@b.com', {
       type: 'cnpj',
       value: '11.222.333/0001-81',
     });
-
     expect(profileUpdateFn).toHaveBeenCalled();
-    expect(stripeTaxIdsList).toHaveBeenCalledWith('cus_123');
-    expect(stripeTaxIdsDel).toHaveBeenCalledWith('cus_123', 'txi_old');
-    expect(stripeTaxIdsCreate).toHaveBeenCalledWith('cus_123', {
-      type: 'br_cnpj',
-      value: '11222333000181',
-    });
-    expect(stripeCustomerUpdate).toHaveBeenCalledWith('cus_123', {
-      metadata: expect.objectContaining({ cnpj: '11222333000181' }),
-    });
-    expect(result).toEqual({ type: 'cnpj', value: '11222333000181', stripeSynced: true });
+    expect(result).toEqual({ type: 'cnpj', value: '11222333000181' });
   });
 
-  it('returns stripeSynced=false when Stripe call fails (best effort)', async () => {
-    stripeTaxIdsCreate.mockRejectedValueOnce(new Error('Stripe down'));
-    const result = await service.updateTaxId('user-1', 'a@b.com', {
-      type: 'cnpj',
-      value: '11.222.333/0001-81',
-    });
-    expect(result.stripeSynced).toBe(false);
+  it('no-ops when the value is unchanged', async () => {
+    const result = await service.updateTaxId('user-1', 'a@b.com', { type: 'cpf', value: '529.982.247-25' });
+    expect(profileUpdateFn).not.toHaveBeenCalled();
+    expect(result).toEqual({ type: 'cpf', value: '52998224725' });
   });
 
-  it('skips Stripe entirely when no stripe_customer_id', async () => {
-    subSelectFn.mockResolvedValueOnce({ data: { stripe_customer_id: null }, error: null });
-    const result = await service.updateTaxId('user-1', 'a@b.com', {
-      type: 'cnpj',
-      value: '11.222.333/0001-81',
-    });
-    expect(stripeTaxIdsList).not.toHaveBeenCalled();
-    expect(result.stripeSynced).toBe(false);
+  it('throws Conflict when the CNPJ belongs to another user', async () => {
+    profileUpdateFn.mockResolvedValueOnce({ data: null, error: { code: '23505', message: 'dup' } });
+    await expect(
+      service.updateTaxId('user-1', 'a@b.com', { type: 'cnpj', value: '11.222.333/0001-81' }),
+    ).rejects.toThrow(/já está cadastrado/);
   });
-
 });
 
 describe('AccountService.updateEmail', () => {
@@ -235,16 +175,12 @@ describe('AccountService.updateEmail', () => {
   let adminUpdateUser: jest.Mock;
   let signOut: jest.Mock;
   let profileUpdate: jest.Mock;
-  let subSelect: jest.Mock;
-  let stripeCustomerUpdate: jest.Mock;
 
   beforeEach(async () => {
     listUsers = jest.fn().mockResolvedValue({ data: { users: [] }, error: null });
     adminUpdateUser = jest.fn().mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
     signOut = jest.fn().mockResolvedValue({ error: null });
     profileUpdate = jest.fn().mockResolvedValue({ data: null, error: null });
-    subSelect = jest.fn().mockResolvedValue({ data: { stripe_customer_id: 'cus_1' }, error: null });
-    stripeCustomerUpdate = jest.fn().mockResolvedValue({ id: 'cus_1' });
 
     const supabase = {
       getClient: () => ({
@@ -253,43 +189,35 @@ describe('AccountService.updateEmail', () => {
           if (table === 'profiles') return {
             update: () => ({ eq: profileUpdate }),
           };
-          if (table === 'subscriptions') return {
-            select: () => ({ eq: () => ({ maybeSingle: subSelect }) }),
-          };
           return {};
         },
       }),
-    };
-    const stripe = {
-      getClient: () => ({ customers: { update: stripeCustomerUpdate } }),
     };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AccountService,
         { provide: SupabaseService, useValue: supabase },
-        { provide: StripeService, useValue: stripe },
       ],
     }).compile();
     service = module.get(AccountService);
   });
 
-  it('changes email across Auth, DB, Stripe and revokes sessions', async () => {
+  it('changes email across Auth and DB and revokes sessions', async () => {
     const result = await service.updateEmail('user-1', 'old@x.com', { email: 'new@x.com' });
 
     expect(adminUpdateUser).toHaveBeenCalledWith('user-1', {
       email: 'new@x.com', email_confirm: true,
     });
     expect(profileUpdate).toHaveBeenCalled();
-    expect(stripeCustomerUpdate).toHaveBeenCalledWith('cus_1', { email: 'new@x.com' });
     expect(signOut).toHaveBeenCalledWith('user-1', 'global');
-    expect(result).toEqual({ email: 'new@x.com', stripeSynced: true });
+    expect(result).toEqual({ email: 'new@x.com' });
   });
 
   it('returns 200 idempotent no-op when email matches current', async () => {
     const result = await service.updateEmail('user-1', 'same@x.com', { email: 'same@x.com' });
     expect(adminUpdateUser).not.toHaveBeenCalled();
-    expect(result).toEqual({ email: 'same@x.com', stripeSynced: false });
+    expect(result).toEqual({ email: 'same@x.com' });
   });
 
   it('throws Conflict when another user has the email', async () => {
@@ -308,12 +236,5 @@ describe('AccountService.updateEmail', () => {
       service.updateEmail('user-1', 'old@x.com', { email: 'new@x.com' }),
     ).rejects.toThrow();
     expect(profileUpdate).not.toHaveBeenCalled();
-  });
-
-  it('returns stripeSynced=false when Stripe update fails (best effort)', async () => {
-    stripeCustomerUpdate.mockRejectedValueOnce(new Error('Stripe down'));
-    const result = await service.updateEmail('user-1', 'old@x.com', { email: 'new@x.com' });
-    expect(result.stripeSynced).toBe(false);
-    expect(signOut).toHaveBeenCalled(); // signOut still happens
   });
 });

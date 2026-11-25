@@ -24,7 +24,6 @@ describe('webhook → venda → Purchase', () => {
     const svc = new SalesService(
       {} as any,
       { checkSaleAcceptance: jest.fn().mockResolvedValue({ allowed: true, overage: false }), invalidate: jest.fn() } as any,
-      {} as any,
       { matchSale: jest.fn() } as any,
     );
     jest.spyOn(svc as any, 'findByExternalId').mockResolvedValue(null);

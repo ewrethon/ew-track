@@ -4,7 +4,6 @@ import {
   isValidCpf,
   isValidCnpj,
   isValidTaxId,
-  toStripeTaxIdType,
 } from '../tax-id';
 
 describe('tax-id helpers', () => {
@@ -89,15 +88,6 @@ describe('tax-id helpers', () => {
     it('dispatches to CNPJ validator', () => {
       expect(isValidTaxId('cnpj', '11.222.333/0001-81')).toBe(true);
       expect(isValidTaxId('cnpj', '52998224725')).toBe(false);
-    });
-  });
-
-  describe('toStripeTaxIdType', () => {
-    it('maps cpf -> br_cpf', () => {
-      expect(toStripeTaxIdType('cpf')).toBe('br_cpf');
-    });
-    it('maps cnpj -> br_cnpj', () => {
-      expect(toStripeTaxIdType('cnpj')).toBe('br_cnpj');
     });
   });
 });

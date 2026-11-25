@@ -111,8 +111,6 @@ export interface AdminUserDetailSubscription {
   current_period_start: string;
   current_period_end: string;
   cancel_at_period_end: boolean;
-  stripe_customer_id: string | null;
-  stripe_subscription_id: string | null;
   scheduled_plan: string | null;
   scheduled_changes_at: string | null;
 }

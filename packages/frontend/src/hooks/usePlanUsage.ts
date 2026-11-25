@@ -15,7 +15,6 @@ export type UsageSnapshot = {
     next_billing_date: string | null;
     cancel_at_period_end: boolean;
     scheduled_plan: { slug: string; changes_at: string } | null;
-    has_stripe_customer: boolean;
   };
 };
 

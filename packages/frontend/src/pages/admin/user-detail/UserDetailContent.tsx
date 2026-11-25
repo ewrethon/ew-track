@@ -293,7 +293,7 @@ export function UserDetailContent({ user }: UserDetailContentProps) {
                   Assinatura {SUBSCRIPTION_STATUS_HUMAN[sub.status].label.toLowerCase()}
                 </ToneBadge>
               ) : (
-                <ToneBadge tone="neutral">Sem assinatura no Stripe</ToneBadge>
+                <ToneBadge tone="neutral">Sem assinatura</ToneBadge>
               )}
               {sub?.cancel_at_period_end && (
                 <ToneBadge tone="danger">Cancela em {formatShortDate(sub.current_period_end)}</ToneBadge>
@@ -325,8 +325,6 @@ export function UserDetailContent({ user }: UserDetailContentProps) {
                     label="Período atual"
                     value={`${formatShortDate(sub.current_period_start)} → ${formatShortDate(sub.current_period_end)}`}
                   />
-                  <FactRow label="Cliente Stripe" mono value={sub.stripe_customer_id ?? '—'} />
-                  <FactRow label="Assinatura Stripe" mono value={sub.stripe_subscription_id ?? '—'} />
                 </>
               )}
             </div>

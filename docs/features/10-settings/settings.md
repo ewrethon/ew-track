@@ -1,6 +1,6 @@
 # Configuracoes (Settings)
 
-> **Modulo:** `packages/backend/src/modules/integrations/` (company-costs), `packages/backend/src/modules/stripe/` (billing), `packages/backend/src/modules/account/` (profile, email, password, tax_id) | **Pagina:** `src/pages/Settings.tsx`
+> **Modulo:** `packages/backend/src/modules/integrations/` (company-costs), `packages/backend/src/modules/account/` (profile, email, password, tax_id) | **Pagina:** `src/pages/Settings.tsx`
 > **Ultima atualizacao:** 2026-05-02
 > **Status:** Aprovado
 
@@ -37,23 +37,20 @@ do item. Apenas um item edita por vez.
 
 Items editaveis:
 - **Nome**: `PATCH /api/me/profile`
-- **E-mail**: `PATCH /api/me/email` (sincroniza com Supabase Auth + Stripe)
-- **Documento (CPF/CNPJ)**: `PATCH /api/me/tax-id` (sincroniza com Stripe)
+- **E-mail**: `PATCH /api/me/email` (sincroniza com Supabase Auth)
+- **Documento (CPF/CNPJ)**: `PATCH /api/me/tax-id`
 - **Senha**: `PATCH /api/me/password` (sincroniza com Supabase Auth)
 
 Fluxo especial — troca de e-mail:
 1. Usuario digita novo e-mail e clica Salvar.
 2. Modal de confirmacao mostra transicao `<email atual>` → `<email novo>` e avisa deslogamento.
-3. Confirmar dispara `PATCH /api/me/email`. O backend atualiza Supabase Auth, profile, Stripe (best-effort) e revoga sessoes.
+3. Confirmar dispara `PATCH /api/me/email`. O backend atualiza Supabase Auth e profile e revoga sessoes.
 4. Frontend faz logout e redireciona para `/login?email_changed=1`.
 5. Banner verde no login: "Seu e-mail foi alterado. Use o novo endereco."
 
 **Aba Plano:**
-1. Hero `CurrentPlanCard` + `PlanUsageCard` lado a lado (ja documentado em `11-plans-and-limits/stripe-integration.md`).
-2. **`PaymentMethodsCard`** — lista os cartoes salvos no Stripe customer; cada linha mostra bandeira + final + validade + badge "Padrao". Acoes: "Definir como padrao", "Remover" (icone lixeira com confirmacao), "Adicionar cartao" (redireciona para Stripe Billing Portal `flow_data.type=payment_method_update`). So aparece se o usuario ja tem `stripe_customer_id` (`usage.subscription.has_stripe_customer === true`).
-3. **`InvoicesCard`** — tabela com as 12 faturas mais recentes (data, periodo, status, valor, links "Ver" e "PDF"). So aparece se ha `stripe_customer_id`.
-4. `PlanCards` (grid de 4 planos) abaixo das duas cards de billing.
-5. Free sem assinatura previa nao ve cards de billing — nao ha cliente Stripe ainda.
+1. Hero `CurrentPlanCard` + `PlanUsageCard` lado a lado.
+2. `PlanCards` (grid de 4 planos) abaixo.
 
 **Aba Custos:**
 1. Lista custos existentes da empresa, cada um com nome, tipo (percentual ou fixo) e valor.
@@ -123,17 +120,12 @@ company_costs.user_id -> auth.users(id) ON DELETE CASCADE
 | Metodo | Path | Auth | Descricao |
 |--------|------|------|-----------|
 | PATCH | `/api/me/profile` | JWT | Atualiza nome do usuario |
-| PATCH | `/api/me/email` | JWT | Altera e-mail (revoga sessoes, sincroniza com Auth + Stripe) |
+| PATCH | `/api/me/email` | JWT | Altera e-mail (revoga sessoes, sincroniza com Auth) |
 | PATCH | `/api/me/password` | JWT | Altera senha (sincroniza com Auth) |
-| PATCH | `/api/me/tax-id` | JWT | Atualiza CPF/CNPJ (sincroniza com Stripe) |
+| PATCH | `/api/me/tax-id` | JWT | Atualiza CPF/CNPJ |
 | GET | `/api/integrations/company-costs` | JWT | Lista custos da empresa do usuario |
 | POST | `/api/integrations/company-costs` | JWT | Adiciona novo custo |
 | DELETE | `/api/integrations/company-costs/:id` | JWT | Remove um custo |
-| GET | `/api/stripe/invoices` | JWT | Lista as 12 ultimas faturas do `stripe_customer_id` do usuario (ver `stripe-integration.md`) |
-| GET | `/api/stripe/payment-methods` | JWT | Lista cartoes do customer + qual e o `default_payment_method` |
-| POST | `/api/stripe/payment-methods/setup-portal` | JWT | Cria Billing Portal Session com `flow_data.type=payment_method_update` para adicionar cartao |
-| POST | `/api/stripe/payment-methods/:id/default` | JWT | Define `invoice_settings.default_payment_method` no customer |
-| DELETE | `/api/stripe/payment-methods/:id` | JWT | Detacha o cartao do customer (Stripe `paymentMethods.detach`) |
 
 ### 5.2 Logica do Service
 
@@ -144,7 +136,7 @@ company_costs.user_id -> auth.users(id) ON DELETE CASCADE
 **PATCH /api/me/email**
 - Recebe `{ email }` no body.
 - Valida que email nao e duplicado em `profiles.email`.
-- Atualiza `auth.users.email`, `profiles.email` e `stripe.customers.email` (best-effort).
+- Atualiza `auth.users.email` e `profiles.email`.
 - Revoga todas as sessoes do usuario com `auth.admin.signOut(userId, 'global')`.
 
 **PATCH /api/me/password**
@@ -154,7 +146,7 @@ company_costs.user_id -> auth.users(id) ON DELETE CASCADE
 **PATCH /api/me/tax-id**
 - Recebe `{ tax_id }` no body.
 - Valida CPF/CNPJ usando helper `validateTaxId()`.
-- Atualiza `profiles.tax_id` e sincroniza com `stripe.customers.taxIds`.
+- Atualiza `profiles.tax_id`.
 
 **GET /api/integrations/company-costs**
 - Busca todos os registros de `company_costs` onde `user_id` = usuario autenticado.
@@ -181,8 +173,6 @@ company_costs.user_id -> auth.users(id) ON DELETE CASCADE
 | `ProfileCard` | `src/components/SettingsTab/ProfileCard.tsx` | Card unificado com linhas editaveis de perfil (nome, email, documento, senha) |
 | `EditableRow` | `src/components/SettingsTab/EditableRow.tsx` | Componente primitivo para editar um item: modo leitura + formulario inline |
 | `ConfirmEmailChangeDialog` | `src/components/SettingsTab/ConfirmEmailChangeDialog.tsx` | Dialog de confirmacao para troca de email com aviso de deslogamento |
-| `PaymentMethodsCard` | `src/components/PlanTab/PaymentMethodsCard.tsx` | Lista cartoes Stripe + acoes (definir padrao, remover, adicionar) |
-| `InvoicesCard` | `src/components/PlanTab/InvoicesCard.tsx` | Tabela de faturas recentes Stripe |
 
 ### 6.2 Hooks
 
@@ -194,11 +184,6 @@ company_costs.user_id -> auth.users(id) ON DELETE CASCADE
 | `usePatchTaxId` | `src/hooks/useAccount.ts` | Mutacao `PATCH /api/me/tax-id` (invalida user cache) |
 | `useCompanyCosts` | `src/hooks/useCompanyCosts.ts` | `{ costs, loading, addCost, removeCost }` |
 | `useAuth` | `src/contexts/AuthContext.tsx` | `{ user, updateUser }` |
-| `useInvoices` | `src/hooks/useStripeBilling.ts` | TanStack Query: `Invoice[]` (staleTime 60s, `enabled` por `has_stripe_customer`) |
-| `usePaymentMethods` | `src/hooks/useStripeBilling.ts` | TanStack Query: `{ default_payment_method_id, payment_methods }` |
-| `useAddPaymentMethod` | `src/hooks/useStripeBilling.ts` | Mutacao → redireciona para Stripe Billing Portal |
-| `useSetDefaultPaymentMethod` | `src/hooks/useStripeBilling.ts` | Mutacao → invalida cache `['stripe', 'payment-methods']` |
-| `useDetachPaymentMethod` | `src/hooks/useStripeBilling.ts` | Mutacao → invalida cache `['stripe', 'payment-methods']` |
 
 **useCompanyCosts:**
 - Busca custos via `GET /api/integrations/company-costs` no mount e quando `supabaseUser` muda.
@@ -254,7 +239,6 @@ EditableRow gerencia estado local. Mutations (`usePatchProfile`, `usePatchEmail`
 | Plano desconhecido | Fallback para dados do plano `free` |
 | Usuario sem nome | Avatar exibe "U" como fallback |
 | CPF/CNPJ invalido | Toast de erro + destacar campo com feedback visual |
-| Stripe sync falha (best-effort) | Resposta 200 com `stripeSynced: false`; toast avisa que a sincronizacao externa ficou pendente |
 
 ---
 
@@ -270,7 +254,6 @@ EditableRow gerencia estado local. Mutations (`usePatchProfile`, `usePatchEmail`
 - [ ] Testar edicao de senha (nunca exibir valor em logs/toasts)
 - [ ] Verificar que apenas 1 item pode estar em edicao por vez
 - [ ] Testar botao Cancelar interrompe edicao
-- [ ] Confirmar que sincronizacao Stripe exibe badge ⚠️ pendente se falhar
 
 **Aba Plano:**
 - [ ] Verificar exibicao correta do plano atual e preco

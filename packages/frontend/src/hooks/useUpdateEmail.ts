@@ -4,6 +4,6 @@ import { api } from '@/lib/api';
 export function useUpdateEmail() {
   return useMutation({
     mutationFn: (input: { email: string }) =>
-      api.patch<{ email: string; stripeSynced: boolean }>('/me/email', input),
+      api.patch<{ email: string }>('/me/email', input),
   });
 }

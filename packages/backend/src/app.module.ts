@@ -18,7 +18,6 @@ import { HealthModule } from './modules/health/health.module';
 import { AutomationRulesModule } from './modules/automation-rules/automation-rules.module';
 import { PlanLimitsModule } from './modules/plan-limits/plan-limits.module';
 import { SubscriptionsModule } from './modules/subscriptions/subscriptions.module';
-import { StripeModule } from './modules/stripe/stripe.module';
 import { UsersModule } from './modules/users/users.module';
 import { AccountModule } from './modules/account/account.module';
 import { TrackingModule } from './modules/tracking/tracking.module';
@@ -50,7 +49,6 @@ const RATE_LIMIT_MAX_REQUESTS = 60;
     AutomationRulesModule,
     PlanLimitsModule,
     SubscriptionsModule,
-    StripeModule,
     UsersModule,
     AccountModule,
     TrackingModule,

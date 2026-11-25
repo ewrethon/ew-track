@@ -1,16 +1,12 @@
 import { BadRequestException, ConflictException, Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../shared/services/supabase.service';
-import { StripeService } from '../stripe/stripe.service';
 import { isValidTaxId, normalizeDigits, TaxIdType } from '../../shared/helpers/tax-id';
 
 @Injectable()
 export class AccountService {
   private readonly logger = new Logger(AccountService.name);
 
-  constructor(
-    private readonly supabase: SupabaseService,
-    private readonly stripe: StripeService,
-  ) {}
+  constructor(private readonly supabase: SupabaseService) {}
 
   async updateProfile(
     userId: string,
@@ -52,7 +48,7 @@ export class AccountService {
     userId: string,
     userEmail: string,
     dto: { type: TaxIdType; value: string },
-  ): Promise<{ type: TaxIdType; value: string; stripeSynced: boolean }> {
+  ): Promise<{ type: TaxIdType; value: string }> {
     const digits = normalizeDigits(dto.value);
 
     if (!isValidTaxId(dto.type, digits)) {
@@ -81,7 +77,7 @@ export class AccountService {
       (dto.type === 'cpf' && prev?.cpf === digits) ||
       (dto.type === 'cnpj' && prev?.cnpj === digits)
     ) {
-      return { type: dto.type, value: digits, stripeSynced: true };
+      return { type: dto.type, value: digits };
     }
 
     // Update profile
@@ -98,61 +94,19 @@ export class AccountService {
       throw new Error(`Failed to update tax_id: ${updErr.message}`);
     }
 
-    // Sync Stripe (best-effort)
-    const { data: sub } = await client
-      .from('subscriptions')
-      .select('stripe_customer_id')
-      .eq('user_id', userId)
-      .maybeSingle();
-
-    const customerId = sub?.stripe_customer_id ?? null;
-    let stripeSynced = false;
-
-    if (customerId) {
-      try {
-        const stripe = this.stripe.getClient();
-
-        // Create-first then delete-old: if anything after create fails, the
-        // customer still has a valid tax_id (the new one), instead of being
-        // left with no tax_id at all.
-        const created = await stripe.customers.createTaxId(customerId, {
-          type: dto.type === 'cpf' ? 'br_cpf' : 'br_cnpj',
-          value: digits,
-        });
-
-        const existing = await stripe.customers.listTaxIds(customerId);
-        for (const t of existing.data ?? []) {
-          if ((t.type === 'br_cpf' || t.type === 'br_cnpj') && t.id !== created.id) {
-            await stripe.customers.deleteTaxId(customerId, t.id);
-          }
-        }
-
-        await stripe.customers.update(customerId, {
-          metadata: {
-            cpf: newPair.cpf ?? '',
-            cnpj: newPair.cnpj ?? '',
-          },
-        });
-        stripeSynced = true;
-      } catch (err: any) {
-        this.logger.warn(`Stripe tax_id sync failed for user ${userId}: ${err?.message}`);
-        stripeSynced = false;
-      }
-    }
-
-    return { type: dto.type, value: digits, stripeSynced };
+    return { type: dto.type, value: digits };
   }
 
   async updateEmail(
     userId: string,
     userEmail: string,
     dto: { email: string },
-  ): Promise<{ email: string; stripeSynced: boolean }> {
+  ): Promise<{ email: string }> {
     const newEmail = dto.email.trim().toLowerCase();
 
     // Idempotent no-op: same email
     if (userEmail.toLowerCase() === newEmail) {
-      return { email: newEmail, stripeSynced: false };
+      return { email: newEmail };
     }
 
     const client = this.supabase.getClient();
@@ -191,32 +145,14 @@ export class AccountService {
       throw new Error(`Failed to update profile email: ${dbErr.message}`);
     }
 
-    // 4) Stripe (best-effort)
-    const { data: sub } = await client
-      .from('subscriptions')
-      .select('stripe_customer_id')
-      .eq('user_id', userId)
-      .maybeSingle();
-    const customerId = sub?.stripe_customer_id ?? null;
-    let stripeSynced = false;
-    if (customerId) {
-      try {
-        await this.stripe.getClient().customers.update(customerId, { email: newEmail });
-        stripeSynced = true;
-      } catch (err: any) {
-        this.logger.warn(`Stripe email sync failed for user ${userId}: ${err?.message}`);
-        stripeSynced = false;
-      }
-    }
-
-    // 5) Revoke sessions (best-effort but loud)
+    // 4) Revoke sessions (best-effort but loud)
     try {
       await (client.auth.admin as any).signOut(userId, 'global');
     } catch (err: any) {
       this.logger.warn(`signOut(global) failed for user ${userId}: ${err?.message}`);
     }
 
-    return { email: newEmail, stripeSynced };
+    return { email: newEmail };
   }
 
   async updatePassword(

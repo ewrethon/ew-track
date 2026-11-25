@@ -203,8 +203,6 @@ describe('PlanLimitsService', () => {
       current_period_start: '2026-04-01T00:00:00Z',
       current_period_end:   '2026-05-01T00:00:00Z',
       cancel_at_period_end: false,
-      stripe_customer_id: null,
-      stripe_subscription_id: null,
       scheduled_plan_id: null,
       scheduled_changes_at: null,
     };
@@ -239,7 +237,6 @@ describe('PlanLimitsService', () => {
         next_billing_date: '2026-05-01T00:00:00Z',
         cancel_at_period_end: false,
         scheduled_plan: null,
-        has_stripe_customer: false,
       },
     });
   });
@@ -250,8 +247,6 @@ describe('PlanLimitsService', () => {
       current_period_start: '2026-04-01T00:00:00Z',
       current_period_end:   '2026-05-01T00:00:00Z',
       cancel_at_period_end: true,
-      stripe_customer_id: 'cus_123',
-      stripe_subscription_id: 'sub_456',
       scheduled_plan_id: null,
       scheduled_changes_at: null,
     };
@@ -272,7 +267,6 @@ describe('PlanLimitsService', () => {
       next_billing_date: '2026-05-01T00:00:00Z',
       cancel_at_period_end: true,
       scheduled_plan: null,
-      has_stripe_customer: true,
     });
   });
 
@@ -380,14 +374,12 @@ describe('PlanLimitsService', () => {
     });
   });
 
-  it('reports status=null when no stripe subscription', async () => {
+  it('reports status=null when there is no subscription', async () => {
     const sub = {
       id: 'sub-1', user_id: 'user-1', plan_id: 'plan-free-id',
       current_period_start: '2026-04-01T00:00:00Z',
       current_period_end:   '2026-05-01T00:00:00Z',
       cancel_at_period_end: false,
-      stripe_customer_id: null,
-      stripe_subscription_id: null,
       scheduled_plan_id: null,
       scheduled_changes_at: null,
     };
@@ -408,7 +400,6 @@ describe('PlanLimitsService', () => {
       next_billing_date: '2026-05-01T00:00:00Z',
       cancel_at_period_end: false,
       scheduled_plan: null,
-      has_stripe_customer: false,
     });
   });
 

@@ -19,7 +19,6 @@ Quando um usuario troca de plano (upgrade ou downgrade), o sistema executa a mud
 | Ponto de Entrada | Descricao |
 |---|---|
 | Admin > Usuarios (`/admin/users/:id`) | Admin altera campo `plan` do usuario; `AdminService` chama `SubscriptionsService.applyPlanChange`. |
-| Webhook Stripe `customer.subscription.updated` | **Futuro.** Apos integracao com Stripe, o handler do webhook vai chamar `applyPlanChange` com `period_start`/`period_end` vindos do payload. |
 
 ### 2.2 Fluxo de UI
 
@@ -41,7 +40,6 @@ Quando um usuario troca de plano (upgrade ou downgrade), o sistema executa a mud
 | Acao | Permissao |
 |---|---|
 | Trocar plano via admin | Somente admin |
-| Trocar plano via Stripe webhook (futuro) | Somente assinatura valida pela signature Stripe |
 | Reativar workspace/integracao/regra manualmente apos upgrade | Dono do recurso |
 
 ---
@@ -136,7 +134,6 @@ Consequencias:
 | `checkout_integrations` | `is_active boolean` | `false` = integracao desativada pelo trim. |
 | `automation_rules` | `is_active boolean` | `false` = regra desativada pelo trim. |
 | `sales` | `blocked_by_limit boolean` | `true` = venda Free bloqueada por limite. Upgrade pode setar pra `false` retroativamente. |
-| `subscriptions` | `scheduled_plan_id`, `scheduled_changes_at` | Espelham agendamento do Customer Portal Stripe; populados por `customer.subscription.updated` webhook. |
 
 ---
 
@@ -150,7 +147,6 @@ Consequencias:
 | POST | `/api/admin/users` | JWT + Admin | Cria usuario; se dto inclui `plan != 'starter'`, chama `applyPlanChange` apos criar profile. |
 | GET | `/api/workspaces/archived` | JWT | Lista workspaces com `archived_at IS NOT NULL` do usuario atual. |
 
-> `POST /api/stripe/webhook` com handler `customer.subscription.updated` chama `applyPlanChange(userId, newPlanId, { periodStart, periodEnd })` com datas reais do payload Stripe. Ver `stripe-integration.md` para detalhes completos.
 
 ### 5.2 Logica do Service
 
@@ -182,7 +178,6 @@ Consequencias:
 
 Apos um trim (disparado pelo admin no backend), o frontend do usuario **nao recebe invalidacao automatica** do cache TanStack Query. O proximo fetch (apos `staleTime` de 30s) refletira o estado novo. Em produto, isto e aceitavel porque:
 - Trocas de plano via admin sao raras.
-- Trocas via Stripe webhook futuro tambem sao raras.
 - Usuario provavelmente ve a mudanca ao recarregar a pagina.
 
 ---
@@ -194,7 +189,6 @@ Apos um trim (disparado pelo admin no backend), o frontend do usuario **nao rece
 | `AdminService.updateUser/createUser` | Caller | Chama `applyPlanChange` quando plano muda. |
 | `SubscriptionsService` | Orquestrador | Executa os 7 passos em TypeScript e invalida cache de `PlanLimitsService`. |
 | `PlanLimitsService.invalidate` | Invalidation | Limpa cache por usuario apos trim. |
-| `StripeWebhookService` | Caller | Chama `applyPlanChange` a partir dos eventos `customer.subscription.created/updated/deleted`. |
 
 ---
 
@@ -208,7 +202,6 @@ Apos um trim (disparado pelo admin no backend), o frontend do usuario **nao rece
 | Upgrade Pro → Enterprise (sem tightening) | Apenas unblock opera se `max_sales_monthly` subiu. Nenhum trim dispara. |
 | Downgrade Enterprise → Unlimited-with-lower-limits | Nao existe — `unlimited` tem todos os limites em `-1`. Nenhum trim dispara. |
 | Workspace arquivado tem integracoes ativas | `fetchActiveWorkspaceIds` filtra `archived_at IS NULL`, entao integracoes de workspaces arquivados ficam como estavam. Queries do frontend tambem filtram `archived_at IS NULL`. |
-| Race entre webhook Stripe e admin simultaneo | Sem `FOR UPDATE` — pode ocorrer double-write. Mitigation futura: lock otimista ou idempotency key via `scheduled_plan_id`. |
 
 ---
 
@@ -233,5 +226,4 @@ Apos um trim (disparado pelo admin no backend), o frontend do usuario **nao rece
 | Q01 | Reativacao em batch | Apos upgrade, user pode querer reativar "os 3 workspaces de maior receita" de uma vez. Hoje precisa reativar um por um. |
 | Q02 | Reativacao automatica de recursos apos upgrade | Hoje recursos arquivados nao sao reativados automaticamente quando user faz upgrade. User precisa reativar manualmente. |
 | Q03 | Notificacao ao usuario | Nao ha email/banner informando "seu plano foi alterado, X workspaces arquivados". Esta intencionalmente fora de escopo nesta fase. |
-| Q04 | Reconciliacao Stripe | Job que compara subscriptions locais com Stripe para detectar webhook perdido — fase futura. |
 | Q05 | Historico de mudancas | Nao ha tabela `subscription_changes` com auditoria das trocas. Pode ser util pra support/analytics futuramente. |

@@ -9,8 +9,7 @@
     "start:prod": "node dist/main",
     "lint": "eslint \"{src,test}/**/*.ts\"",
     "test": "jest",
-    "test:watch": "jest --watch",
-    "stripe:sync": "ts-node scripts/stripe-sync.ts"
+    "test:watch": "jest --watch"
   },
   "dependencies": {
     "@fastify/multipart": "^8.3.1",
@@ -30,7 +29,6 @@
     "fastify-raw-body": "^4.3.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
-    "stripe": "^17.7.0",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
