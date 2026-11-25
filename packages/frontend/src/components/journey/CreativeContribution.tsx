@@ -10,6 +10,10 @@ import { brl } from './format';
 const brlShort = (v: number) =>
   v >= 1000 ? `R$ ${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : brl(v);
 const count = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+const int = (v: number) => v.toLocaleString('pt-BR', { maximumFractionDigits: 0 });
+/** 2,35x; sem gasto não há ROAS — traço, não zero. */
+const roasLabel = (v: number | null) =>
+  v == null ? '—' : `${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}x`;
 
 const CHART_TOP = 10;
 
@@ -20,8 +24,8 @@ function truncate(s: string, n: number) {
 /**
  * Quanto cada criativo vendeu sozinho (last click) e quanto ajudou a vender
  * (assistência), em barras empilhadas. As duas partes somam tudo o que passou
- * pelo criativo; a coluna "Contribuição" da tabela divide cada venda em partes
- * iguais entre os criativos da jornada, e essa sim soma o faturamento.
+ * pelo criativo. A tabela põe ao lado o que a Meta reporta do anúncio
+ * (impressões, gasto, compras do pixel) e os dois ROAS.
  */
 export function CreativeContributionCard({
   creatives,
@@ -37,7 +41,8 @@ export function CreativeContributionCard({
   onSelect: (key: string | null) => void;
 }) {
   const chart = useChartColors();
-  const top = [...creatives]
+  const top = creatives
+    .filter((c) => c.lastClickRevenue + c.assistedRevenue > 0)
     .sort((a, b) => b.lastClickRevenue + b.assistedRevenue - (a.lastClickRevenue + a.assistedRevenue))
     .slice(0, CHART_TOP)
     .map((c) => ({ ...c, label: truncate(c.name, 28) }));
@@ -56,7 +61,10 @@ export function CreativeContributionCard({
         <CardDescription>
           <span className="font-medium text-foreground">Vendeu</span> é a venda em que o criativo foi o último clique
           antes da compra. <span className="font-medium text-foreground">Ajudou</span> é a venda de outro criativo em
-          que este apareceu antes, na jornada da mesma pessoa. Clique numa linha para ver só as jornadas dele.
+          que este apareceu antes, na jornada da mesma pessoa.{' '}
+          <span className="font-medium text-foreground">ROAS total</span> é (vendeu + contribuiu) ÷ gasto — como a
+          mesma venda conta para todos os criativos da jornada, não some os ROAS totais entre si. Clique numa linha
+          para ver só as jornadas dele.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -101,12 +109,19 @@ export function CreativeContributionCard({
                 <TableHeader>
                   <TableRow>
                     <TableHead>Criativo</TableHead>
+                    <TableHead className="text-right">Impressões</TableHead>
+                    <TableHead className="text-right">Gasto</TableHead>
                     <TableHead className="text-right">Vendeu (last click)</TableHead>
-                    <TableHead className="text-right">Ajudou a vender</TableHead>
-                    <TableHead className="text-right" title="Cada venda dividida em partes iguais entre os criativos da jornada">
-                      Contribuição
+                    <TableHead className="text-right">Contribuiu para venda</TableHead>
+                    <TableHead className="text-right" title="Compras que o pixel da Meta atribuiu ao anúncio no período">
+                      Vendas na Meta
                     </TableHead>
-                    <TableHead className="text-right">Visitas</TableHead>
+                    <TableHead className="text-right" title="Receita do last click ÷ gasto">
+                      ROAS last click
+                    </TableHead>
+                    <TableHead className="text-right" title="(Receita do last click + receita das vendas em que ajudou) ÷ gasto">
+                      ROAS total
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -117,25 +132,29 @@ export function CreativeContributionCard({
                       className={cn('cursor-pointer', selected === c.key && 'bg-primary/10 hover:bg-primary/10')}
                       aria-selected={selected === c.key}
                     >
-                      <TableCell className="max-w-[300px]">
+                      <TableCell className="max-w-[260px]">
                         <p className="truncate font-medium" title={c.name}>{c.name}</p>
                         {c.campaignName && (
                           <p className="truncate text-xs text-muted-foreground" title={c.campaignName}>{c.campaignName}</p>
                         )}
                       </TableCell>
+                      <TableCell className="text-right tabular-nums">{c.impressions > 0 ? int(c.impressions) : '—'}</TableCell>
+                      <TableCell className="text-right tabular-nums">{c.spend > 0 ? brl(c.spend) : '—'}</TableCell>
                       <TableCell className="text-right tabular-nums">
                         <p>{brl(c.lastClickRevenue)}</p>
-                        <p className="text-xs text-muted-foreground">{count(c.lastClickSales)} vendas</p>
+                        <p className="text-xs text-muted-foreground">
+                          {count(c.lastClickSales)} {c.lastClickSales === 1 ? 'venda' : 'vendas'}
+                        </p>
                       </TableCell>
                       <TableCell className="text-right tabular-nums">
                         <p>{brl(c.assistedRevenue)}</p>
-                        <p className="text-xs text-muted-foreground">{count(c.assistedSales)} vendas de outros</p>
+                        <p className="text-xs text-muted-foreground">
+                          {count(c.assistedSales)} {c.assistedSales === 1 ? 'venda' : 'vendas'} de outros
+                        </p>
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">
-                        <p>{brl(c.linearRevenue)}</p>
-                        <p className="text-xs text-muted-foreground">{count(c.linearSales)} vendas</p>
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">{c.touches.toLocaleString('pt-BR')}</TableCell>
+                      <TableCell className="text-right tabular-nums">{c.spend > 0 || c.metaPurchases > 0 ? int(c.metaPurchases) : '—'}</TableCell>
+                      <TableCell className="text-right tabular-nums">{roasLabel(c.roasLastClick)}</TableCell>
+                      <TableCell className="text-right tabular-nums font-medium">{roasLabel(c.roasTotal)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

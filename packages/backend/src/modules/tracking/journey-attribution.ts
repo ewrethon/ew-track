@@ -103,6 +103,25 @@ export interface CreativeContribution {
   linearRevenue: number;
   /** Visitas que este criativo trouxe, dentro das jornadas de compradores. */
   touches: number;
+  /** Da Meta, no período (daily_ad_spend). Zero quando o anúncio não está sincronizado. */
+  impressions: number;
+  spend: number;
+  /** Compras que o pixel da Meta marcou para o anúncio. */
+  metaPurchases: number;
+  /** Receita do last click ÷ gasto. null sem gasto. */
+  roasLastClick: number | null;
+  /** (Receita do last click + receita em que ajudou) ÷ gasto. null sem gasto. */
+  roasTotal: number | null;
+}
+
+/** Linha de tracking_creative_spend. */
+export interface CreativeSpendRow {
+  facebook_ad_id: string;
+  impressions: number | string;
+  spend: number | string;
+  meta_purchases: number | string;
+  ad_name: string | null;
+  campaign_name: string | null;
 }
 
 export interface JourneysSummary {
@@ -144,6 +163,66 @@ function creativeLabel(key: string, adName: string | null): string {
   return /^\d{6,}$/.test(key) ? `Anúncio ${key}` : key;
 }
 
+const roas = (revenue: number, spend: number) => (spend > 0 ? Math.round((revenue / spend) * 100) / 100 : null);
+
+/**
+ * Junta o que a Meta reporta (impressões, gasto, compras do pixel) aos
+ * criativos da jornada, pelo id do anúncio. Anúncio que gastou e não aparece
+ * em nenhuma jornada entra com vendas zero: é o criativo de ROAS zero, e
+ * escondê-lo deixaria a tabela otimista.
+ */
+export function mergeCreativeSpend(
+  creatives: CreativeContribution[],
+  spendRows: CreativeSpendRow[],
+): CreativeContribution[] {
+  const byKey = new Map(creatives.map((c) => [c.key, { ...c }]));
+
+  for (const row of spendRows) {
+    const spend = Number(row.spend) || 0;
+    const impressions = Number(row.impressions) || 0;
+    const metaPurchases = Number(row.meta_purchases) || 0;
+    let c = byKey.get(row.facebook_ad_id);
+    if (!c) {
+      if (spend <= 0 && impressions <= 0 && metaPurchases <= 0) continue;
+      c = {
+        key: row.facebook_ad_id,
+        name: creativeLabel(row.facebook_ad_id, row.ad_name),
+        campaignName: row.campaign_name,
+        lastClickSales: 0,
+        lastClickRevenue: 0,
+        assistedSales: 0,
+        assistedRevenue: 0,
+        linearSales: 0,
+        linearRevenue: 0,
+        touches: 0,
+        impressions: 0,
+        spend: 0,
+        metaPurchases: 0,
+        roasLastClick: null,
+        roasTotal: null,
+      };
+      byKey.set(c.key, c);
+    }
+    c.impressions += impressions;
+    c.spend = round2(c.spend + spend);
+    c.metaPurchases += metaPurchases;
+    if (!c.campaignName && row.campaign_name) c.campaignName = row.campaign_name;
+  }
+
+  return [...byKey.values()]
+    .map((c) => ({
+      ...c,
+      roasLastClick: roas(c.lastClickRevenue, c.spend),
+      roasTotal: roas(c.lastClickRevenue + c.assistedRevenue, c.spend),
+    }))
+    .sort(
+      (a, b) =>
+        b.lastClickRevenue + b.assistedRevenue - (a.lastClickRevenue + a.assistedRevenue) ||
+        b.spend - a.spend ||
+        a.name.localeCompare(b.name),
+    );
+}
+
 export function buildCustomerJourneys(rpc: JourneysRpc): CustomerJourneysResult {
   const creatives = new Map<string, CreativeContribution>();
   const journeys: CustomerJourney[] = [];
@@ -162,6 +241,11 @@ export function buildCustomerJourneys(rpc: JourneysRpc): CustomerJourneysResult 
         linearSales: 0,
         linearRevenue: 0,
         touches: 0,
+        impressions: 0,
+        spend: 0,
+        metaPurchases: 0,
+        roasLastClick: null,
+        roasTotal: null,
       };
       creatives.set(key, c);
     } else if (!c.campaignName && t.campaign_name) {

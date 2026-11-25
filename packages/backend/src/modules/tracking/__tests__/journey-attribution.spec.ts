@@ -1,4 +1,4 @@
-import { buildCustomerJourneys, JourneyOrderRow, JourneyTouchRow } from '../journey-attribution';
+import { buildCustomerJourneys, JourneyOrderRow, JourneyTouchRow, mergeCreativeSpend } from '../journey-attribution';
 
 function touch(over: Partial<JourneyTouchRow> & { started_at: string }): JourneyTouchRow {
   return {
@@ -129,5 +129,34 @@ describe('buildCustomerJourneys', () => {
     expect(r.journeys[0].hoursToPurchase).toBe(24);
     expect(r.summary.trackedRevenue).toBe(297);
     expect(r.summary.averageTouches).toBe(1.5);
+  });
+
+  it('junta gasto, impressões e compras da Meta e calcula os dois ROAS', () => {
+    const { creatives } = buildCustomerJourneys({
+      total_orders: 2,
+      orders: [
+        order('p1', 100, [
+          touch({ started_at: '2026-11-18T10:00:00Z', creative_key: 'A' }),
+          touch({ started_at: '2026-11-20T14:00:00Z', creative_key: 'B', is_purchase_session: true }),
+        ]),
+        order('p2', 300, [touch({ started_at: '2026-11-20T13:00:00Z', creative_key: 'A', is_purchase_session: true })]),
+      ],
+    });
+    const merged = mergeCreativeSpend(creatives, [
+      { facebook_ad_id: 'A', impressions: '10000', spend: '200.00', meta_purchases: '3', ad_name: 'Vídeo A', campaign_name: 'Camp' },
+      { facebook_ad_id: 'Z', impressions: 5000, spend: 80, meta_purchases: 0, ad_name: 'Sem venda', campaign_name: null },
+      { facebook_ad_id: 'Y', impressions: 0, spend: 0, meta_purchases: 0, ad_name: 'Parado', campaign_name: null },
+    ]);
+    const by = Object.fromEntries(merged.map((c) => [c.key, c]));
+
+    // A: last click 300, ajudou 100 → ROAS 1,5 e 2.
+    expect(by.A).toMatchObject({ impressions: 10000, spend: 200, metaPurchases: 3, roasLastClick: 1.5, roasTotal: 2 });
+    // B vendeu sem gasto sincronizado: ROAS indefinido, não zero.
+    expect(by.B).toMatchObject({ spend: 0, roasLastClick: null, roasTotal: null, lastClickRevenue: 100 });
+    // Z gastou e não vendeu: aparece com ROAS zero.
+    expect(by.Z).toMatchObject({ name: 'Sem venda', spend: 80, lastClickSales: 0, roasLastClick: 0, roasTotal: 0 });
+    // Y sem gasto nem venda: fica de fora.
+    expect(by.Y).toBeUndefined();
+    expect(merged.map((c) => c.key)).toEqual(['A', 'B', 'Z']);
   });
 });

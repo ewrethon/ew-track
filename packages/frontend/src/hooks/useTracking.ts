@@ -141,6 +141,11 @@ export interface CreativeContribution {
   linearSales: number;
   linearRevenue: number;
   touches: number;
+  impressions: number;
+  spend: number;
+  metaPurchases: number;
+  roasLastClick: number | null;
+  roasTotal: number | null;
 }
 
 export interface CustomerJourneysResponse {

@@ -1,7 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { SupabaseService } from '../../shared/services/supabase.service';
 import { toExclusiveEndDate, toStartOfDayUTC } from '../../shared/helpers/date-range';
-import { buildCustomerJourneys, JourneysRpc } from './journey-attribution';
+import {
+  buildCustomerJourneys,
+  CreativeSpendRow,
+  JourneysRpc,
+  mergeCreativeSpend,
+} from './journey-attribution';
 
 export interface RangeQuery {
   from?: string;
@@ -226,18 +231,33 @@ export class TrackingService {
    */
   async getCustomerJourneys(userId: string, workspaceId: string, range: RangeQuery) {
     const { from, to } = await this.resolveRange(workspaceId, range);
-    const { data, error } = await this.supabase.getClient().rpc('tracking_customer_journeys', {
-      p_user_id: userId,
-      p_workspace_id: workspaceId,
-      p_from: from,
-      p_to: to,
-      p_lookback_days: JOURNEY_LOOKBACK_DAYS,
-      p_limit: 1000,
-    });
-    if (error) throw new Error(error.message);
-    if (!data) throw new NotFoundException('Area nao encontrada');
+    const client = this.supabase.getClient();
+    const [journeysRes, spendRes] = await Promise.all([
+      client.rpc('tracking_customer_journeys', {
+        p_user_id: userId,
+        p_workspace_id: workspaceId,
+        p_from: from,
+        p_to: to,
+        p_lookback_days: JOURNEY_LOOKBACK_DAYS,
+        p_limit: 1000,
+      }),
+      client.rpc('tracking_creative_spend', {
+        p_user_id: userId,
+        p_workspace_id: workspaceId,
+        p_from: from,
+        p_to: to,
+      }),
+    ]);
+    if (journeysRes.error) throw new Error(journeysRes.error.message);
+    if (!journeysRes.data) throw new NotFoundException('Area nao encontrada');
+    if (spendRes.error) throw new Error(spendRes.error.message);
 
-    return { lookbackDays: JOURNEY_LOOKBACK_DAYS, ...buildCustomerJourneys(data as JourneysRpc) };
+    const result = buildCustomerJourneys(journeysRes.data as JourneysRpc);
+    return {
+      lookbackDays: JOURNEY_LOOKBACK_DAYS,
+      ...result,
+      creatives: mergeCreativeSpend(result.creatives, (spendRes.data ?? []) as CreativeSpendRow[]),
+    };
   }
 
   private async assertOwner(userId: string, workspaceId: string): Promise<void> {
