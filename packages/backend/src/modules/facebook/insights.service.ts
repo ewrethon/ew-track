@@ -119,6 +119,14 @@ export class InsightsService {
         .eq('id', job.id);
     }
 
+    // Renova a versão da conexão: o cache das respostas da Graph em
+    // LiveMetricsService leva o updated_at na chave, então as telas buscam
+    // tudo de novo no Meta depois do Atualizar, em qualquer instância.
+    await client
+      .from('facebook_connections')
+      .update({ updated_at: new Date().toISOString() })
+      .eq('id', connection.id);
+
     return {
       success: true,
       job_id: job.id,

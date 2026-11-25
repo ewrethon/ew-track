@@ -247,7 +247,7 @@ export function useTrackingStatus() {
   const query = useQuery<TrackingStatus, Error>({
     queryKey: ['tracking-status', activeWorkspaceId],
     enabled: !!activeWorkspaceId,
-    refetchInterval: 30_000,
+    refetchInterval: 60_000, // parado com a aba escondida (padrão do React Query)
     retry: false,
     queryFn: () => api.get<TrackingStatus>(`/tracking/status?workspace_id=${activeWorkspaceId}`),
   });

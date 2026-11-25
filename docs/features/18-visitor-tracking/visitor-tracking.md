@@ -68,7 +68,7 @@ E uma camada complementar a atribuicao por UTM ([sale-attribution](../05-sales/s
 | RN-19 | Rejeicao | Sessao | 1 pageview, sem clique no checkout e menos de 10s (sessao nao engajada do GA4) |
 | RN-20 | Vendas no funil | Sempre | Pedidos aprovados do periodo (`DISTINCT order_external_id`), como no Dashboard — casados ou nao |
 | RN-21 | Vendas por pagina/origem | Sempre | So as casadas com uma sessao |
-| RN-22 | Retencao | Diariamente, 01:30 BRT (pg_cron) | Eventos > 90 dias apagados; sessoes sem venda > 1 ano apagadas; sessoes com venda ficam |
+| RN-22 | Retencao | Diariamente, 01:30 BRT (pg_cron) | Eventos > 30 dias apagados; sessoes sem venda > 90 dias apagadas; sessoes com venda ficam; visitantes sem sessao e sem visita ha 90 dias apagados. O mesmo job limpa `sync_logs` e `processing_jobs` (30 dias), `automation_rule_executions` (90 dias) e o log do pg_cron (7 dias) |
 
 ## 4. Modelo de Dados
 

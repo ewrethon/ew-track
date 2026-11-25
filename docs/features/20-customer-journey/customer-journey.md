@@ -49,7 +49,7 @@ Pedido = `DISTINCT order_external_id` com o valor somado das linhas (order bumps
 
 - Ate 1000 pedidos rastreados por consulta (os mais recentes).
 - Cookie bloqueado ou outro navegador/aparelho = outro visitante: a jornada so enxerga o que aconteceu no navegador que comprou.
-- Sessoes sem venda saem pela retencao depois de 1 ano.
+- Sessoes sem venda saem pela retencao depois de 90 dias. Como a jornada olha 30 dias antes da compra, nada que ela usa e apagado.
 
 ## 6. Testes
 

@@ -25,6 +25,18 @@ const FB_INSIGHTS_MAX_MONTHS = 36;
  */
 const PERSIST_THROTTLE_MS = 10 * 60 * 1000;
 
+/**
+ * Quanto tempo uma resposta da Graph API é reaproveitada. Abrir Campanhas,
+ * trocar de aba e voltar chamava o Facebook de novo a cada vez — cada chamada
+ * é tempo de função pago. A chave leva a versão da conexão (updated_at), que
+ * a sincronização (botão Atualizar) renova: depois dela, tudo é buscado de
+ * novo, em qualquer instância.
+ */
+const GRAPH_CACHE_TTL_MS = 5 * 60 * 1000;
+
+/** Moeda da conta e câmbio mudam pouco; antes ficavam na memória para sempre. */
+const CURRENCY_CACHE_TTL_MS = 30 * 60 * 1000;
+
 /** Value of the `period` filter that means "the whole history". */
 const ALL_TIME_PERIOD = 'all';
 
@@ -32,6 +44,8 @@ interface ActiveConnection {
   id: string;
   access_token: string;
   ad_account_id: string;
+  /** updated_at da conexão: muda a cada sincronização e invalida o cache da Graph. */
+  version?: string;
 }
 
 interface DateRangeFilters {
@@ -75,8 +89,6 @@ interface DashboardMetricsRpcResponse {
 @Injectable()
 export class LiveMetricsService {
   private readonly logger = new Logger(LiveMetricsService.name);
-  // Per-request cache for currency + exchange rate (avoids duplicate FB API calls)
-  private currencyCache = new Map<string, { currency: string; exchangeRate: number }>();
 
   constructor(
     private readonly supabase: SupabaseService,
@@ -86,13 +98,14 @@ export class LiveMetricsService {
   ) {}
 
   private async getCurrencyAndRate(accountId: string, accessToken: string): Promise<{ currency: string; exchangeRate: number }> {
-    const cached = this.currencyCache.get(accountId);
+    const key = `fb-currency:${accountId}`;
+    const cached = this.cache.get<{ currency: string; exchangeRate: number }>(key);
     if (cached) return cached;
 
     const currency = await getAccountCurrency(accountId, accessToken);
     const exchangeRate = await getExchangeRate(currency);
     const result = { currency, exchangeRate };
-    this.currencyCache.set(accountId, result);
+    this.cache.set(key, result, CURRENCY_CACHE_TTL_MS);
     return result;
   }
 
@@ -774,7 +787,7 @@ export class LiveMetricsService {
     const client = this.supabase.getClient();
     let query = client
       .from('facebook_connections')
-      .select('id, access_token, ad_account_id')
+      .select('id, access_token, ad_account_id, updated_at')
       .eq('user_id', userId)
       .eq('is_active', true)
       .eq('is_valid', true);
@@ -791,6 +804,7 @@ export class LiveMetricsService {
       id: c.id,
       access_token: this.encryption.decryptIfNeeded(c.access_token),
       ad_account_id: c.ad_account_id.startsWith('act_') ? c.ad_account_id : `act_${c.ad_account_id}`,
+      version: c.updated_at ?? undefined,
     }));
 
     return connections;
@@ -827,7 +841,7 @@ export class LiveMetricsService {
     const url = `${FB_GRAPH_URL}/${conn.ad_account_id}/campaigns?fields=${fields}&filtering=${filtering}&limit=500&access_token=${conn.access_token}`;
 
     const tFb = Date.now();
-    const rawCampaigns = await this.fetchAllPages(url, 'campaigns', conn.ad_account_id);
+    const rawCampaigns = await this.fetchAllPages(url, 'campaigns', conn);
     const fbMs = Date.now() - tFb;
 
     // Filter OUTCOME_SALES client-side (FB doesn't support filtering by objective)
@@ -877,7 +891,7 @@ export class LiveMetricsService {
             try {
               const fields = `id,name,status,campaign_id,daily_budget,lifetime_budget,insights.time_range(${JSON.stringify({ since, until })}){spend,impressions,clicks,cpm,cpc,ctr,actions,action_values}`;
               const url = `${FB_GRAPH_URL}/${campaignId}/adsets?fields=${fields}&limit=500&access_token=${conn.access_token}`;
-              const rawAdSets = await this.fetchAllPages(url, `adsets:${campaignId}`, conn.ad_account_id);
+              const rawAdSets = await this.fetchAllPages(url, `adsets:${campaignId}`, conn);
               const withActivity = rawAdSets.filter((as: any) => as.insights?.data?.[0]);
               return withActivity.map((as: any) => {
                 const insight = as.insights.data[0];
@@ -934,7 +948,7 @@ export class LiveMetricsService {
             try {
               const fields = `id,name,status,adset_id,campaign_id,insights.time_range(${JSON.stringify({ since, until })}){spend,impressions,clicks,cpm,cpc,ctr,actions,action_values}`;
               const url = `${FB_GRAPH_URL}/${parentId}/ads?fields=${fields}&limit=500&access_token=${conn.access_token}`;
-              const rawAds = await this.fetchAllPages(url, `ads:${parentId}`, conn.ad_account_id);
+              const rawAds = await this.fetchAllPages(url, `ads:${parentId}`, conn);
               const withActivity = rawAds.filter((a: any) => a.insights?.data?.[0]);
               return withActivity.map((a: any) => {
                 const insight = a.insights.data[0];
@@ -999,7 +1013,7 @@ export class LiveMetricsService {
     const fields = `id,name,status,campaign_id,daily_budget,lifetime_budget,insights.time_range(${JSON.stringify({ since, until })}){spend,impressions,clicks,cpm,cpc,ctr,actions,action_values}`;
     const url = `${FB_GRAPH_URL}/${conn.ad_account_id}/adsets?fields=${fields}&filtering=${filtering}&limit=500&access_token=${conn.access_token}`;
 
-    const rawAdSets = await this.fetchAllPages(url, 'adsets', conn.ad_account_id);
+    const rawAdSets = await this.fetchAllPages(url, 'adsets', conn);
     const withActivity = rawAdSets.filter((as: any) => as.insights?.data?.[0]);
     return withActivity.map((as: any) => {
       const insight = as.insights.data[0];
@@ -1051,7 +1065,7 @@ export class LiveMetricsService {
     const url = `${FB_GRAPH_URL}/${conn.ad_account_id}/ads?fields=${fields}&filtering=${filtering}&limit=500&access_token=${conn.access_token}`;
 
     const tFb = Date.now();
-    const rawAds = await this.fetchAllPages(url, 'ads', conn.ad_account_id);
+    const rawAds = await this.fetchAllPages(url, 'ads', conn);
     const fbMs = Date.now() - tFb;
 
     const withActivity = rawAds.filter((a: any) => a.insights?.data?.[0]);
@@ -1122,7 +1136,7 @@ export class LiveMetricsService {
     const url = `${FB_GRAPH_URL}/${conn.ad_account_id}/insights?level=campaign&time_increment=1&fields=${fields}&time_range=${timeRange}&limit=500&access_token=${conn.access_token}`;
 
     const tFb = Date.now();
-    const rawInsights = await this.fetchAllPages(url, 'daily-insights', conn.ad_account_id);
+    const rawInsights = await this.fetchAllPages(url, 'daily-insights', conn);
 
     this.logger.log(`[FB:daily] ${conn.ad_account_id} | fb_api=${Date.now() - tFb}ms total=${Date.now() - t}ms | ${rawInsights.length} row(s)`);
     return rawInsights.map((row: any) => {
@@ -1318,7 +1332,22 @@ export class LiveMetricsService {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
-  private async fetchAllPages(initialUrl: string, label: string, accountId: string, maxRetries = 3): Promise<any[]> {
+  /**
+   * Busca todas as páginas de uma consulta à Graph, reaproveitando a resposta
+   * por GRAPH_CACHE_TTL_MS. A chave não leva o token (só conta, versão e o
+   * resto da URL); erro nunca entra no cache.
+   */
+  private async fetchAllPages(initialUrl: string, label: string, conn: ActiveConnection): Promise<any[]> {
+    const key = `fb-graph:${conn.ad_account_id}:${conn.version ?? '-'}:${initialUrl.replace(/([?&])access_token=[^&]*/, '$1')}`;
+    const cached = this.cache.get<any[]>(key);
+    if (cached) return cached;
+
+    const data = await this.fetchAllPagesFromGraph(initialUrl, label, conn.ad_account_id);
+    this.cache.set(key, data, GRAPH_CACHE_TTL_MS);
+    return data;
+  }
+
+  private async fetchAllPagesFromGraph(initialUrl: string, label: string, accountId: string, maxRetries = 3): Promise<any[]> {
     let allData: any[] = [];
     let url: string | null = initialUrl;
 

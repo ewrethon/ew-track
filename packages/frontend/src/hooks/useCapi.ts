@@ -113,7 +113,7 @@ export function useCapiEvents(enabled = true) {
   const query = useQuery<CapiEventsResponse, Error>({
     queryKey: key,
     enabled: enabled && !!activeWorkspaceId,
-    refetchInterval: 30_000,
+    refetchInterval: 60_000, // parado com a aba escondida (padrão do React Query)
     retry: false,
     queryFn: () => api.get<CapiEventsResponse>(`/capi/events?workspace_id=${activeWorkspaceId}`),
   });

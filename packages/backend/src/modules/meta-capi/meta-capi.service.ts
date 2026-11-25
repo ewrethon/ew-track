@@ -425,27 +425,47 @@ export class MetaCapiService {
         .order('created_at', { ascending: false })
         .limit(Math.min(Math.max(limit, 1), 200));
 
-    const [firstTry, last24h] = await Promise.all([
+    const [firstTry, counts] = await Promise.all([
       listRecent(this.pixelColumn),
-      client
-        .from('capi_events')
-        .select('event_name, status')
-        .eq('workspace_id', workspaceId)
-        .gte('created_at', since)
-        .limit(10_000),
+      this.countLast24h(workspaceId, since),
     ]);
     const recent = this.missingPixelColumn(firstTry.error) ? await listRecent(false) : firstTry;
     if (recent.error) throw new Error(recent.error.message);
-    if (last24h.error) throw new Error(last24h.error.message);
 
     const summary: Record<string, { sent: number; failed: number }> = {};
-    for (const r of last24h.data ?? []) {
+    for (const r of counts) {
       const s = (summary[r.event_name] ??= { sent: 0, failed: 0 });
-      if (r.status === 'sent') s.sent += 1;
-      else if (r.status === 'failed') s.failed += 1;
+      if (r.status === 'sent') s.sent += r.total;
+      else if (r.status === 'failed') s.failed += r.total;
     }
     const events = ((recent.data ?? []) as any[]).map((e) => ({ ...e, pixel_id: e.pixel_id ?? config?.pixelId ?? null }));
     return { summary, events };
+  }
+
+  /**
+   * Enviados e falhos por evento desde `since`, já contados no banco
+   * (capi_events_summary). Sem a função (migration 20261126120000 não rodada),
+   * conta aqui como antes, trazendo as linhas.
+   */
+  private async countLast24h(
+    workspaceId: string,
+    since: string,
+  ): Promise<Array<{ event_name: string; status: string; total: number }>> {
+    const client = this.supabase.getClient();
+    const { data, error } = await client.rpc('capi_events_summary', { p_workspace_id: workspaceId, p_since: since });
+    if (!error) {
+      return ((data ?? []) as any[]).map((r) => ({ event_name: r.event_name, status: r.status, total: Number(r.total) }));
+    }
+
+    this.logger.warn(`capi_events_summary indisponivel (${error.message}): rode a migration 20261126120000_reduz_consumo.sql`);
+    const rows = await client
+      .from('capi_events')
+      .select('event_name, status')
+      .eq('workspace_id', workspaceId)
+      .gte('created_at', since)
+      .limit(10_000);
+    if (rows.error) throw new Error(rows.error.message);
+    return (rows.data ?? []).map((r) => ({ event_name: r.event_name, status: r.status, total: 1 }));
   }
 
   /**

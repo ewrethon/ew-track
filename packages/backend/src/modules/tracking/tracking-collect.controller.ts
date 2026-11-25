@@ -1,3 +1,4 @@
+import { runAfterResponse } from '../../shared/helpers/after-response';
 import { Body, Controller, Get, Logger, Post, Query, Req, Res } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import { FastifyReply, FastifyRequest } from 'fastify';
@@ -173,14 +174,17 @@ export class TrackingCollectController {
           city: geoHeader(headers, 'x-vercel-ip-city'),
         };
 
-        // Gravação, envio ao Meta e sorteio A/B em paralelo: um não depende do
-        // outro, e todos precisam terminar antes da resposta (a função congela
-        // depois). O sorteio só existe no primeiro envio de uma página em teste.
-        await Promise.all([
+        // A gravação da visita vem antes da resposta. O envio ao Meta e o
+        // sorteio A/B (só no primeiro envio de uma página em teste) ficam para
+        // depois dela: o visitante não espera a ida e volta da Graph API.
+        await runAfterResponse(
           this.ingestService.ingest(batch, ctx),
-          this.capi.sendWebEvents(batch.workspaceId, this.webEvents(batch, ctx)),
-          this.abTests.recordAssignments(batch.workspaceId, batch.visitorId, batch.sessionId, batch.ab),
-        ]);
+          [
+            this.capi.sendWebEvents(batch.workspaceId, this.webEvents(batch, ctx)),
+            this.abTests.recordAssignments(batch.workspaceId, batch.visitorId, batch.sessionId, batch.ab),
+          ],
+          (err) => this.logger.error(`Erro depois da resposta do collect: ${err?.message}`),
+        );
 
         this.setFirstPartyCookies(req, res, batch);
       }

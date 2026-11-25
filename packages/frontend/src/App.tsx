@@ -79,6 +79,9 @@ sessionStorage.removeItem(RELOAD_KEY);
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      // Um minuto sem buscar de novo o que já está na tela: trocar de página
+      // e voltar não refaz as consultas. Hooks com motivo próprio sobrescrevem.
+      staleTime: 60_000,
       refetchOnWindowFocus: false,
       refetchOnReconnect: false,
     },
