@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { SupabaseService } from '../../shared/services/supabase.service';
 import { toExclusiveEndDate, toStartOfDayUTC } from '../../shared/helpers/date-range';
+import { buildCustomerJourneys, JourneysRpc } from './journey-attribution';
 
 export interface RangeQuery {
   from?: string;
@@ -28,6 +29,9 @@ interface StatsRpc {
 }
 
 const DEFAULT_RANGE_DAYS = 7;
+
+/** Quantos dias antes da compra uma visita ainda entra na jornada. */
+const JOURNEY_LOOKBACK_DAYS = 30;
 
 /** Percentual com uma casa, sem dividir por zero. */
 function pct(part: number, whole: number): number {
@@ -214,6 +218,26 @@ export class TrackingService {
       visitor: visitorRes.data ?? null,
       events: eventsRes.data ?? [],
     };
+  }
+
+  /**
+   * Jornada de cada comprador do período e o crédito de cada criativo
+   * (last click, assistência e contribuição). Ver journey-attribution.ts.
+   */
+  async getCustomerJourneys(userId: string, workspaceId: string, range: RangeQuery) {
+    const { from, to } = await this.resolveRange(workspaceId, range);
+    const { data, error } = await this.supabase.getClient().rpc('tracking_customer_journeys', {
+      p_user_id: userId,
+      p_workspace_id: workspaceId,
+      p_from: from,
+      p_to: to,
+      p_lookback_days: JOURNEY_LOOKBACK_DAYS,
+      p_limit: 1000,
+    });
+    if (error) throw new Error(error.message);
+    if (!data) throw new NotFoundException('Area nao encontrada');
+
+    return { lookbackDays: JOURNEY_LOOKBACK_DAYS, ...buildCustomerJourneys(data as JourneysRpc) };
   }
 
   private async assertOwner(userId: string, workspaceId: string): Promise<void> {

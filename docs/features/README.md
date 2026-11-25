@@ -37,6 +37,7 @@ Cada documento segue o [template padrao](TEMPLATE.md). Consulte o [glossario](GL
 | [Rastreio de Visitantes](18-visitor-tracking/visitor-tracking.md) | Snippet da pagina de vendas, funil, jornada do comprador |
 | [API de Conversoes do Meta](18-visitor-tracking/meta-capi.md) | PageView, InitiateCheckout e Purchase pelo servidor, no subdominio do cliente |
 | [Testes A/B](19-ab-tests/ab-tests.md) | Variantes da pagina de vendas sorteadas pelo snippet e medidas pela venda que volta pelo indexador |
+| [Jornada do Cliente](20-customer-journey/customer-journey.md) | Criativos por onde cada comprador passou, last click e contribuicao de cada criativo, ligados pelo indexador |
 
 ### Core — Financeiro
 | Doc | Descricao |

@@ -39,6 +39,12 @@ export class TrackingController {
     return this.trackingService.getStatus(userId, query.workspace_id);
   }
 
+  /** Jornada de cada comprador do período e o crédito de cada criativo. */
+  @Get('customer-journeys')
+  getCustomerJourneys(@CurrentUser('id') userId: string, @Query() query: TrackingQueryDto) {
+    return this.trackingService.getCustomerJourneys(userId, query.workspace_id, query);
+  }
+
   /** Jornada do comprador de uma venda. */
   @Get('journey/:saleId')
   getJourney(
