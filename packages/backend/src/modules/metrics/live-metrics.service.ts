@@ -11,6 +11,7 @@ import {
 } from '../../shared/helpers/currency';
 import { toExclusiveEndDate, toStartOfDayUTC } from '../../shared/helpers/date-range';
 import { META_API_VERSION } from '../../shared/constants/meta-api';
+import { aggregateDbInsights, DB_ACCOUNT_ID, DbSpendRow } from './db-insights';
 
 const FB_API_VERSION = META_API_VERSION;
 const FB_GRAPH_URL = `https://graph.facebook.com/${FB_API_VERSION}`;
@@ -46,6 +47,13 @@ interface ActiveConnection {
   ad_account_id: string;
   /** updated_at da conexão: muda a cada sincronização e invalida o cache da Graph. */
   version?: string;
+  /**
+   * 'db': a área não tem conexão ativa, e as métricas vêm de daily_ad_spend
+   * (ver db-insights.ts). userId/workspaceId dizem de quem ler.
+   */
+  source?: 'db';
+  userId?: string;
+  workspaceId?: string | null;
 }
 
 interface DateRangeFilters {
@@ -578,6 +586,11 @@ export class LiveMetricsService {
       until: string;
     },
   ): void {
+    // Linhas lidas do banco (conexão 'db') não voltam para ele.
+    const fromFacebook = <T extends { ad_account_id: string }>(rows?: T[]) => rows?.filter((r) => r.ad_account_id !== DB_ACCOUNT_ID);
+    data = { ...data, campaigns: fromFacebook(data.campaigns), adSets: fromFacebook(data.adSets), ads: fromFacebook(data.ads) };
+    if (!data.campaigns?.length && !data.adSets?.length && !data.ads?.length) return;
+
     const level = data.ads?.length ? 'ads' : data.adSets?.length ? 'adsets' : 'campaigns';
     const key = `fb-persist:${userId}:${workspaceId ?? '-'}:${level}`;
     if (this.cache.get<boolean>(key)) return;
@@ -807,7 +820,37 @@ export class LiveMetricsService {
       version: c.updated_at ?? undefined,
     }));
 
-    return connections;
+    if (connections.length > 0) return connections;
+
+    // Sem conexão ativa: se a área tem gasto gravado (demonstração, ou conta
+    // que já sincronizou e perdeu a conexão), o banco vira a fonte.
+    let spendQuery = client.from('daily_ad_spend').select('id').eq('user_id', userId).limit(1);
+    if (workspaceId) spendQuery = spendQuery.eq('workspace_id', workspaceId);
+    const { data: anySpend } = await spendQuery;
+    if (!anySpend?.length) return [];
+
+    return [{ id: DB_ACCOUNT_ID, access_token: '', ad_account_id: DB_ACCOUNT_ID, source: 'db', userId, workspaceId: workspaceId ?? null }];
+  }
+
+  /** Campanhas, conjuntos, anúncios e o diário do período, lidos de daily_ad_spend. */
+  private async fromDatabase(conn: ActiveConnection, since: string, until: string) {
+    const client = this.supabase.getClient();
+    let query = client
+      .from('daily_ad_spend')
+      .select(
+        'date, facebook_campaign_id, facebook_adset_id, facebook_ad_id, spend, impressions, clicks, conversions, ' +
+          'link_clicks, landing_page_views, initiate_checkouts, purchase_value, ' +
+          'campaigns(name, status, objective), ad_sets(name, status), ads(name, status)',
+      )
+      .eq('user_id', conn.userId!)
+      .gte('date', since)
+      .lte('date', until)
+      .limit(50_000);
+    if (conn.workspaceId) query = query.eq('workspace_id', conn.workspaceId);
+
+    const { data, error } = await query;
+    if (error) throw new Error(error.message);
+    return aggregateDbInsights((data ?? []) as unknown as DbSpendRow[]);
   }
 
   // ============================================
@@ -829,6 +872,7 @@ export class LiveMetricsService {
     since: string,
     until: string,
   ) {
+    if (conn.source === 'db') return (await this.fromDatabase(conn, since, until)).campaigns;
     const t = Date.now();
     const { exchangeRate } = await this.getCurrencyAndRate(conn.ad_account_id, conn.access_token);
     const currencyMs = Date.now() - t;
@@ -885,6 +929,10 @@ export class LiveMetricsService {
     // Use all tokens in parallel and deduplicate.
     const results = await Promise.all(
       connections.map(async (conn) => {
+        if (conn.source === 'db') {
+          const { adSets } = await this.fromDatabase(conn, since, until);
+          return adSets.filter((as) => campaignIds.includes(as.facebookCampaignId));
+        }
         const { exchangeRate } = await this.getCurrencyAndRate(conn.ad_account_id, conn.access_token);
         const perCampaign = await Promise.all(
           campaignIds.map(async (campaignId) => {
@@ -942,6 +990,10 @@ export class LiveMetricsService {
   ) {
     const results = await Promise.all(
       connections.map(async (conn) => {
+        if (conn.source === 'db') {
+          const { ads } = await this.fromDatabase(conn, since, until);
+          return ads.filter((a) => parentIds.includes(parentType === 'campaign' ? a.facebookCampaignId : a.facebookAdSetId));
+        }
         const { exchangeRate } = await this.getCurrencyAndRate(conn.ad_account_id, conn.access_token);
         const perParent = await Promise.all(
           parentIds.map(async (parentId) => {
@@ -1005,6 +1057,7 @@ export class LiveMetricsService {
     since: string,
     until: string,
   ) {
+    if (conn.source === 'db') return (await this.fromDatabase(conn, since, until)).adSets;
     const { exchangeRate } = await this.getCurrencyAndRate(conn.ad_account_id, conn.access_token);
 
     const filtering = encodeURIComponent(JSON.stringify([
@@ -1054,6 +1107,7 @@ export class LiveMetricsService {
     since: string,
     until: string,
   ) {
+    if (conn.source === 'db') return (await this.fromDatabase(conn, since, until)).ads;
     const t = Date.now();
     const { exchangeRate } = await this.getCurrencyAndRate(conn.ad_account_id, conn.access_token);
 
@@ -1128,6 +1182,7 @@ export class LiveMetricsService {
     since: string,
     until: string,
   ) {
+    if (conn.source === 'db') return (await this.fromDatabase(conn, since, until)).daily;
     const t = Date.now();
     const { exchangeRate } = await this.getCurrencyAndRate(conn.ad_account_id, conn.access_token);
 

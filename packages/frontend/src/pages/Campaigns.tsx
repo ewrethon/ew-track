@@ -258,7 +258,10 @@ export default function Campaigns() {
     );
   }
 
-  if (!fbLoading && !hasFacebookConnection) {
+  // Sem conta conectada, o backend ainda devolve o que estiver gravado no
+  // banco (área de demonstração ou conta que perdeu a conexão). O aviso só
+  // aparece quando não há nada para mostrar.
+  if (!fbLoading && !hasFacebookConnection && !campaignsLoading && campaigns.length === 0) {
     return (
       <DashboardLayout>
         <div className="space-y-6 animate-painel-in">

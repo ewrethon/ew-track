@@ -2,9 +2,16 @@
 -- DADOS FICTÍCIOS para ver a Jornada do cliente funcionando
 -- ============================================================
 -- Cria uma área nova, "Demonstração (dados fictícios)", e põe tudo nela:
--- campanha, 6 criativos, visitantes, sessões, eventos e vendas ligadas pelo
--- indexador. Nada entra nas suas áreas reais, e nada é enviado ao Meta (o
--- envio de Purchase acontece no webhook, e aqui não passa webhook nenhum).
+-- 3 campanhas (uma pausada há uma semana), 9 anúncios com gasto, impressões e
+-- funil por dia, visitantes, sessões, eventos e vendas ligadas pelo indexador.
+--
+-- A área não tem conta do Facebook conectada: Campanhas, Dashboard e o funil
+-- leem o gasto gravado aqui (daily_ad_spend) em vez da Graph API.
+--
+-- Se já rodou uma versão anterior: rode dados_demo_apagar.sql e depois este.
+--
+-- Nada entra nas suas áreas reais, e nada é enviado ao Meta (o envio de
+-- Purchase acontece no webhook, e aqui não passa webhook nenhum).
 --
 -- Para apagar: supabase/dados_demo_apagar.sql
 --
@@ -25,6 +32,8 @@ DECLARE
   v_campaign_b uuid;
   v_adset_a uuid;
   v_adset_b uuid;
+  v_campaign_c uuid;
+  v_adset_c uuid;
 
   -- Criativos: id do anúncio, nome, conjunto (1 = campanha A, 2 = B) e peso
   -- (quanto aparece nas jornadas).
@@ -56,10 +65,12 @@ DECLARE
   v_pages int;
 
   -- Gasto diário médio (R$) e chance diária de a Meta marcar uma compra, por
-  -- criativo (o 7º é o que gastou e não vendeu).
-  s_daily numeric[] := ARRAY[60, 45, 40, 35, 30, 25, 40];
-  s_rate  numeric[] := ARRAY[0.75, 0.45, 0.45, 0.5, 0.35, 0.15, 0.1];
+  -- criativo. O 7º gastou e não vendeu; o 8º e o 9º são da campanha de
+  -- lookalike, pausada há uma semana (só têm gasto nos dias 7 a 13 atrás).
+  s_daily numeric[] := ARRAY[60, 45, 40, 35, 30, 25, 40, 55, 35];
+  s_rate  numeric[] := ARRAY[0.75, 0.45, 0.45, 0.5, 0.35, 0.15, 0.1, 0.6, 0.3];
   d int; v_spend numeric; v_imp int; v_clicks int; v_conv int;
+  v_link int; v_lpv int; v_ic int;
 BEGIN
   PERFORM setseed(0.42);
 
@@ -81,10 +92,12 @@ BEGIN
   INSERT INTO workspaces (user_id, name) VALUES (v_user, 'Demonstração (dados fictícios)') RETURNING id INTO v_ws;
 
   -- Campanhas, conjuntos e anúncios — os nomes que a jornada mostra.
-  INSERT INTO campaigns (user_id, workspace_id, name, status) VALUES (v_user, v_ws, '[DEMO] Vendas — Público frio', 'active') RETURNING id INTO v_campaign_a;
-  INSERT INTO campaigns (user_id, workspace_id, name, status) VALUES (v_user, v_ws, '[DEMO] Remarketing — Visitantes 30d', 'active') RETURNING id INTO v_campaign_b;
+  INSERT INTO campaigns (user_id, workspace_id, name, status, objective) VALUES (v_user, v_ws, '[DEMO] Vendas — Público frio', 'active', 'OUTCOME_SALES') RETURNING id INTO v_campaign_a;
+  INSERT INTO campaigns (user_id, workspace_id, name, status, objective) VALUES (v_user, v_ws, '[DEMO] Remarketing — Visitantes 30d', 'active', 'OUTCOME_SALES') RETURNING id INTO v_campaign_b;
+  INSERT INTO campaigns (user_id, workspace_id, name, status, objective) VALUES (v_user, v_ws, '[DEMO] Lookalike compradores 1%', 'paused', 'OUTCOME_SALES') RETURNING id INTO v_campaign_c;
   INSERT INTO ad_sets (user_id, workspace_id, campaign_id, name) VALUES (v_user, v_ws, v_campaign_a, 'Interesses amplos') RETURNING id INTO v_adset_a;
   INSERT INTO ad_sets (user_id, workspace_id, campaign_id, name) VALUES (v_user, v_ws, v_campaign_b, 'Visitaram a página') RETURNING id INTO v_adset_b;
+  INSERT INTO ad_sets (user_id, workspace_id, campaign_id, name, status) VALUES (v_user, v_ws, v_campaign_c, 'Lookalike 1% compradores', 'paused') RETURNING id INTO v_adset_c;
   FOR k IN 1..6 LOOP
     INSERT INTO ads (user_id, workspace_id, ad_set_id, facebook_ad_id, name, status)
     VALUES (v_user, v_ws, CASE WHEN c_set[k] = 1 THEN v_adset_a ELSE v_adset_b END, c_ids[k], c_names[k], 'active');
@@ -274,22 +287,32 @@ BEGIN
   -- ----------------------------------------------------------
   INSERT INTO ads (user_id, workspace_id, ad_set_id, facebook_ad_id, name, status)
   VALUES (v_user, v_ws, v_adset_a, '120210000000000007', 'Imagem depoimento curto', 'active');
+  INSERT INTO ads (user_id, workspace_id, ad_set_id, facebook_ad_id, name, status)
+  VALUES (v_user, v_ws, v_adset_c, '120210000000000008', 'Vídeo unboxing', 'paused'),
+         (v_user, v_ws, v_adset_c, '120210000000000009', 'Carrossel benefícios', 'paused');
 
-  FOR k IN 1..7 LOOP
+  FOR k IN 1..9 LOOP
     SELECT a.id, a.ad_set_id, s.campaign_id INTO v_ad_internal, v_adset, v_camp
     FROM ads a JOIN ad_sets s ON s.id = a.ad_set_id
     WHERE a.workspace_id = v_ws AND a.facebook_ad_id = '12021000000000000' || k;
 
     FOR d IN 0..13 LOOP
+      CONTINUE WHEN k >= 8 AND d < 7;  -- lookalike pausada há uma semana
+
       v_spend := round((s_daily[k] * (0.7 + random() * 0.6))::numeric, 2);
       v_imp := (v_spend * (30 + random() * 20))::int;          -- CPM entre R$ 20 e R$ 33
       v_clicks := (v_imp * (0.008 + random() * 0.012))::int;   -- CTR entre 0,8% e 2%
       v_conv := (random() < s_rate[k])::int + (random() < s_rate[k] / 3)::int;
+      -- Funil: clique no link → página carregou → checkout iniciado → compra.
+      v_link := (v_clicks * (0.75 + random() * 0.15))::int;
+      v_lpv := (v_link * (0.6 + random() * 0.2))::int;
+      v_ic := GREATEST(v_conv, (v_lpv * (0.08 + random() * 0.08))::int);
 
       INSERT INTO daily_ad_spend (
         user_id, workspace_id, campaign_id, ad_set_id, ad_id,
         facebook_campaign_id, facebook_adset_id, facebook_ad_id, date,
-        spend, impressions, clicks, conversions, cpc, cpm, ctr, purchase_value
+        spend, impressions, clicks, conversions, cpc, cpm, ctr, purchase_value,
+        link_clicks, landing_page_views, initiate_checkouts
       ) VALUES (
         v_user, v_ws, v_camp, v_adset, v_ad_internal,
         'demo-' || v_camp, 'demo-' || v_adset, '12021000000000000' || k,
@@ -298,7 +321,8 @@ BEGIN
         CASE WHEN v_clicks > 0 THEN round(v_spend / v_clicks, 4) ELSE 0 END,
         CASE WHEN v_imp > 0 THEN round(v_spend / v_imp * 1000, 4) ELSE 0 END,
         CASE WHEN v_imp > 0 THEN round(v_clicks::numeric / v_imp * 100, 4) ELSE 0 END,
-        v_conv * 180
+        v_conv * 180,
+        v_link, v_lpv, v_ic
       );
     END LOOP;
   END LOOP;
