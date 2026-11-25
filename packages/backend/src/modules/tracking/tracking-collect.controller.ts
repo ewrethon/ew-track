@@ -71,6 +71,8 @@ export function sharedCookieDomain(requestHost: string | null, pageHost: string 
   return pageHost === parent || pageHost.endsWith(`.${parent}`) ? parent : null;
 }
 
+const TRACKER_CACHE_CONTROL = 'public, max-age=300, s-maxage=300, stale-while-revalidate=60';
+
 /**
  * Endpoints públicos do snippet: o script, a ingestão e a verificação do
  * subdomínio.
@@ -91,6 +93,14 @@ export class TrackingCollectController {
     private readonly abTests: AbTestsService,
   ) {}
 
+  /**
+   * max-age só vale para o navegador do visitante. Sem s-maxage, a CDN da
+   * Vercel não guarda a resposta de uma função: cada visitante novo das
+   * páginas de vendas invocava a função (e o banco, na instância fria) só
+   * para baixar o script. Com s-maxage, a CDN responde por 5 minutos por área
+   * (o tid faz parte da URL), e uma troca de plataforma ou de teste A/B ainda
+   * chega em até ~6 minutos.
+   */
   @Get('tracker.js')
   async trackerScript(
     @Query('tid') tid: string | undefined,
@@ -107,7 +117,7 @@ export class TrackingCollectController {
     if (!exists) {
       // 200 com script vazio, e não 404: um 404 aparece como erro no console
       // da página do cliente, para os visitantes dele.
-      res.header('Cache-Control', 'public, max-age=300');
+      res.header('Cache-Control', TRACKER_CACHE_CONTROL);
       res.status(200).send(NOOP_TRACKER_SCRIPT);
       return;
     }
@@ -119,7 +129,7 @@ export class TrackingCollectController {
     // Cache curto: trocar a plataforma em Integrações muda o parâmetro do
     // indexador, e a página do cliente precisa pegar isso logo. O mesmo vale
     // para iniciar ou pausar um teste A/B.
-    res.header('Cache-Control', 'public, max-age=300');
+    res.header('Cache-Control', TRACKER_CACHE_CONTROL);
     res.status(200).send(
       buildTrackerScript(workspaceId, this.collectUrl(req), {
         param: config?.param ?? 'sck',

@@ -511,6 +511,20 @@ describe('tracker.js', () => {
       expect(typeof exit.duration_seconds).toBe('number');
     });
 
+    it('no maximo 3 page_exit por pagina, mesmo trocando de aba muitas vezes', async () => {
+      const page = loadPage('https://www.loja.com.br/oferta');
+      await ready(page);
+      const show = () => {
+        Object.defineProperty(page.w.document, 'visibilityState', { value: 'visible', configurable: true });
+        page.w.document.dispatchEvent(new page.w.Event('visibilitychange'));
+      };
+      for (let i = 0; i < 10; i++) {
+        page.hide();
+        show();
+      }
+      expect(events(page).filter((e) => e.type === 'page_exit')).toHaveLength(3);
+    });
+
     it('evento proprio espera o lote de 2 segundos', async () => {
       const page = loadPage('https://www.loja.com.br/oferta');
       await ready(page);

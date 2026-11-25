@@ -20,13 +20,10 @@ export class SaleMatcherService {
       .from('sales')
       .select('id, utm_content, utm_term, ad_id')
       .eq('user_id', userId)
+      // Só as que ainda não têm ad_id. Antes vinham todas as vendas com UTM e
+      // o filtro era feito aqui, no loop.
+      .is('ad_id', null)
       .or('utm_content.not.is.null,utm_term.not.is.null');
-
-    // Debug: log samples with pipe in utm_content
-    const pipeSamples = (salesMissingAdId || [])
-      .filter((s: any) => s.utm_content && s.utm_content.includes('|'))
-      .slice(0, 5);
-    this.logger.log(`[rematch-sales] Pipe samples: ${JSON.stringify(pipeSamples)}`);
 
     let adIdFilledCount = 0;
     for (const sale of salesMissingAdId || []) {

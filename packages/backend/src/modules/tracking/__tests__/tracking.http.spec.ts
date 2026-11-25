@@ -91,7 +91,7 @@ describe('Rotas públicas do rastreio (HTTP)', () => {
       });
       expect(res.statusCode).toBe(200);
       expect(res.headers['content-type']).toContain('application/javascript');
-      expect(res.headers['cache-control']).toBe('public, max-age=300');
+      expect(res.headers['cache-control']).toBe('public, max-age=300, s-maxage=300, stale-while-revalidate=60');
       expect(res.body).toContain(JSON.stringify(TID));
       expect(res.body).toContain('"https://track.loja.com.br/api/t/collect"');
       expect(res.body).toContain('PARAM = "xcod"');

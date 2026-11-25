@@ -30,6 +30,9 @@
  *     URL no onclick/data-href, redirecionamento por script (Navigation API,
  *     que também troca o destino pelo decorado) ou painel('checkout', url).
  *     Os dois com event_id, que o servidor usa na CAPI.
+ *   - page_exit quando a aba some (troca de app no celular, de aba no
+ *     computador). Cada um é uma chamada à API, por isso no máximo 3 por
+ *     exibição da página: a duração fica a da 3ª saída.
  *   - Com PIXEL configurado, o próprio snippet carrega o pixel do Meta e
  *     dispara PageView e InitiateCheckout no navegador com o mesmo event_id
  *     da CAPI: o Meta deduplica pelo event_id. Sem PIXEL não há CAPI, e o
@@ -257,7 +260,7 @@ const SOURCE = `(function (w, d) {
     else if (!timer) timer = setTimeout(flush, 2000);
   }
 
-  var pageId = uuid().slice(0, 8), start = now0, exited = false, icSent = false, ready = false, decorateTimer = null;
+  var pageId = uuid().slice(0, 8), start = now0, exited = false, exits = 0, icSent = false, ready = false, decorateTimer = null;
 
   function event(type, extra) {
     var e = { type: type, url: location.href, page_id: pageId }, k;
@@ -291,8 +294,9 @@ const SOURCE = `(function (w, d) {
   }
 
   function exit() {
-    if (exited) return;
+    if (exited || exits >= 3) return;
     exited = true;
+    exits += 1;
     enqueue(event('page_exit', { duration_seconds: Math.round((new Date().getTime() - start) / 1000) }), true);
   }
 
@@ -481,7 +485,7 @@ const SOURCE = `(function (w, d) {
   });
   w.addEventListener('pagehide', exit);
   w.addEventListener('beforeunload', exit);
-  w.addEventListener('pageshow', function (e) { if (e.persisted) { exited = false; icSent = false; } });
+  w.addEventListener('pageshow', function (e) { if (e.persisted) { exited = false; exits = 0; icSent = false; } });
   d.addEventListener('click', onClick, true);
   d.addEventListener('submit', onSubmit, true);
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', pageview);

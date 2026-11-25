@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { SupabaseService } from '../../shared/services/supabase.service';
 import { EncryptionService } from '../../shared/services/encryption.service';
+import { CacheService } from '../../shared/services/cache.service';
 import { SaleMatcherService } from '../facebook/sale-matcher.service';
 import {
   getExchangeRate,
@@ -16,6 +17,13 @@ const FB_GRAPH_URL = `https://graph.facebook.com/${FB_API_VERSION}`;
 
 /** How far back Facebook Insights still returns spend. Bounds any unbounded query. */
 const FB_INSIGHTS_MAX_MONTHS = 36;
+
+/**
+ * Quanto tempo a gravação das campanhas/conjuntos/anúncios vistos ao vivo fica
+ * sem se repetir, por usuário + área + nível. Cada abertura da página de
+ * Campanhas regravava tudo (centenas de upserts) e reprocessava as vendas.
+ */
+const PERSIST_THROTTLE_MS = 10 * 60 * 1000;
 
 /** Value of the `period` filter that means "the whole history". */
 const ALL_TIME_PERIOD = 'all';
@@ -74,6 +82,7 @@ export class LiveMetricsService {
     private readonly supabase: SupabaseService,
     private readonly encryption: EncryptionService,
     private readonly saleMatcher: SaleMatcherService,
+    private readonly cache: CacheService,
   ) {}
 
   private async getCurrencyAndRate(accountId: string, accessToken: string): Promise<{ currency: string; exchangeRate: number }> {
@@ -556,6 +565,11 @@ export class LiveMetricsService {
       until: string;
     },
   ): void {
+    const level = data.ads?.length ? 'ads' : data.adSets?.length ? 'adsets' : 'campaigns';
+    const key = `fb-persist:${userId}:${workspaceId ?? '-'}:${level}`;
+    if (this.cache.get<boolean>(key)) return;
+    this.cache.set(key, true, PERSIST_THROTTLE_MS);
+
     this.doPersistFacebookData(userId, workspaceId, data).catch((err) => {
       this.logger.error(`[persist] Unhandled error in persistFacebookData: ${err?.message}`);
     });
@@ -578,6 +592,7 @@ export class LiveMetricsService {
 
       // Build a map: facebook_campaign_id → internal UUID (from DB)
       const campaignIdMap = new Map<string, string>();
+      let newAdsCount = 0;
 
       if (data.campaigns?.length) {
         const fbCampaignIds = data.campaigns.map((c) => c.facebook_campaign_id);
@@ -707,6 +722,10 @@ export class LiveMetricsService {
           adIdMap.set(row.facebook_ad_id, row.id);
         }
 
+        newAdsCount = data.ads.filter(
+          (ad) => adSetIdMap.has(ad.facebookAdSetId) && !adIdMap.has(ad.facebookAdId),
+        ).length;
+
         const rows = data.ads
           .filter((ad) => adSetIdMap.has(ad.facebookAdSetId))
           .map((ad) => ({
@@ -730,8 +749,10 @@ export class LiveMetricsService {
         }
       }
 
-      // Rematch unmatched sales against freshly persisted ads
-      if (data.ads?.length) {
+      // Só um anúncio novo pode casar com uma venda que antes não casava. Sem
+      // anúncio novo, o rematch relia todas as vendas sem atribuição a cada
+      // abertura da página, sem achar nada.
+      if (newAdsCount > 0) {
         try {
           const result = await this.saleMatcher.rematchSales(userId);
           if (result.rematched > 0) {
