@@ -4,7 +4,7 @@
     "dev": { "persistent": true, "cache": false },
     "build": {
       "outputs": ["dist/**"],
-      "env": ["SUPABASE_URL", "SUPABASE_ANON_KEY", "VITE_*"]
+      "env": ["SUPABASE_URL", "SUPABASE_ANON_KEY", "SUPABASE_SERVICE_ROLE_KEY", "VITE_*"]
     },
     "lint": {},
     "test": {}
