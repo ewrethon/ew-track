@@ -1,7 +1,7 @@
 import { BarChart3 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export const APP_NAME = 'Painel de Tracking';
+export const APP_NAME = 'EW Assessoria';
 
 // Marca neutra: ícone + nome. Sem imagem, para quem implantar trocar só o
 // APP_NAME (e o <title> do index.html) em vez de caçar arquivos de logo.
